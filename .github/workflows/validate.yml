@@ -20,7 +20,7 @@ jobs:
           bash scripts/monitor.sh --no-proxy
           test ! -f .runtime/monitor/auth.json
           test ! -f .runtime/monitor/init.env
-          test -z "$(docker compose port beszel 8090 2>/dev/null)"
+          test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$(docker compose ps -q beszel)")" = 0
       - name: Verify reverse proxy subpath and repeat setup safely
         run: |
           docker compose run --rm --no-deps -d --name monitor-proxy-test -e DOMAIN=http://localhost -p 127.0.0.1:18080:80 caddy

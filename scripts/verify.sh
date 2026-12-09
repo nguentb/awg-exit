@@ -14,7 +14,7 @@ curl --fail --silent --show-error "https://$DOMAIN$asset" -o /dev/null
 code=$(curl --silent --show-error -o "$tmp/session" -w '%{http_code}' "https://$DOMAIN/awg/api/session")
 [[ $code == 200 || $code == 401 ]] || { echo "Session API returned $code"; exit 1; }
 grep -qi '<!doctype\|<html' "$tmp/session" && { echo 'API incorrectly returned HTML'; exit 1; }
-[[ -z $(docker compose port awg 51821 2>/dev/null) ]] || { echo 'Admin port is published unexpectedly'; exit 1; }
+[[ $(docker inspect --format '{{if index .HostConfig.PortBindings "51821/tcp"}}published{{else}}private{{end}}' "$(docker compose ps -q awg)") == private ]] || { echo 'Admin port is published unexpectedly'; exit 1; }
 echo 'HTTPS, panel assets, session API, AWG port/subnet and private backend verified.'
 if [[ -f .runtime/monitor/initialized.json ]]; then
   DOMAIN="$DOMAIN" node scripts/verify-monitor.mjs
