@@ -29,7 +29,7 @@ git push -u origin main
 ```
 
 `.env`, `.runtime`, backup và source build không được commit. Không chạy `git add -f`
-cho các thư mục này. Repository: https://github.com/nguentb/awg-exit (private).
+cho các thư mục này. Repository: https://github.com/nguentb/awg-exit (public, clone không cần đăng nhập).
 
 ## Cài trên VPS
 
