@@ -1,0 +1,21 @@
+{
+    email {$ACME_EMAIL}
+    servers {
+        protocols h1 h2
+    }
+}
+
+{$DOMAIN} {
+    encode zstd gzip
+    redir /awg /awg/ 308
+    handle /awg/* {
+        reverse_proxy awg:51821
+        header Cache-Control "no-store"
+        header X-Robots-Tag "noindex, nofollow"
+    }
+    handle {
+        root * /srv
+        file_server
+        header X-Content-Type-Options nosniff
+    }
+}

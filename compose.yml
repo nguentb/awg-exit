@@ -1,0 +1,66 @@
+name: awg-exit
+services:
+  awg:
+    image: local/awg-exit:${WG_VERSION}-subpath1
+    build:
+      context: .build/wg-easy
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "51821"
+      INSECURE: "false"
+      DISABLE_IPV6: "true"
+      EXPERIMENTAL_AWG: "true"
+      OVERRIDE_AUTO_AWG: awg
+      WG_INTERFACE: awg0
+      NUXT_APP_BASE_URL: /awg/
+      TRUSTED_PROXIES: 172.30.66.2
+    volumes:
+      - awg_data:/etc/wireguard
+      - /lib/modules:/lib/modules:ro
+    ports:
+      - "443:443/udp"
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.src_valid_mark: "1"
+      net.ipv6.conf.all.disable_ipv6: "1"
+    networks:
+      backend:
+        ipv4_address: 172.30.66.3
+    healthcheck:
+      test: [CMD-SHELL, "awg show awg0 listen-port | grep -qx 443"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+  caddy:
+    image: ${CADDY_IMAGE}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      backend:
+        ipv4_address: 172.30.66.2
+    depends_on:
+      awg:
+        condition: service_healthy
+networks:
+  backend:
+    ipam:
+      config:
+        - subnet: 172.30.66.0/24
+volumes:
+  awg_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,6 @@
+.env
+.runtime/
+.build/
+backups/
+*.tar.gz
+node_modules/
