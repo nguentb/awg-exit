@@ -16,6 +16,5 @@ if [[ ! -f .build/wg-easy/.subpath-patched ]]; then
   node scripts/patch-upstream.mjs .build/wg-easy
   touch .build/wg-easy/.subpath-patched
 fi
-node scripts/patch-header-compat.mjs .build/wg-easy
 docker compose build awg
 docker compose pull caddy
