@@ -7,7 +7,9 @@
 
 {$DOMAIN} {
     encode zstd gzip
-    redir /monitor /monitor/ 308
+    handle /monitor {
+        redir /monitor/ 308
+    }
     handle_path /monitor/* {
         request_body {
             max_size 10MB
@@ -20,7 +22,9 @@
         header Cache-Control "no-store"
         header X-Robots-Tag "noindex, nofollow"
     }
-    redir /awg /awg/ 308
+    handle /awg {
+        redir /awg/ 308
+    }
     handle /awg/* {
         reverse_proxy awg:51821
         header Cache-Control "no-store"

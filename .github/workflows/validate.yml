@@ -32,7 +32,10 @@ jobs:
           bash scripts/monitor.sh --no-proxy
       - name: Diagnostics on failure
         if: failure()
-        run: docker compose logs --tail 100 beszel beszel-agent
+        run: |
+          docker compose logs --tail 100 beszel beszel-agent
+          docker logs monitor-proxy-test 2>/dev/null || true
+          curl -sSI http://127.0.0.1:18080/monitor || true
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
