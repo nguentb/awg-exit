@@ -23,7 +23,7 @@ jobs:
           test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$(docker compose ps -q beszel)")" = 0
       - name: Verify reverse proxy subpath and repeat setup safely
         run: |
-          docker compose run --rm --no-deps -d --name monitor-proxy-test -e DOMAIN=http://127.0.0.1 -p 127.0.0.1:18080:80 caddy
+          docker compose run --rm --no-deps -d --name monitor-proxy-test -e DOMAIN=:80 -p 127.0.0.1:18080:80 caddy
           for attempt in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:18080/monitor/api/health >/dev/null; then break; fi
             sleep 1
@@ -35,6 +35,7 @@ jobs:
         run: |
           docker compose logs --tail 100 beszel beszel-agent
           docker logs monitor-proxy-test 2>&1 || true
+          docker exec monitor-proxy-test caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 || true
           curl -sSI http://127.0.0.1:18080/monitor || true
   validate:
     runs-on: ubuntu-24.04
