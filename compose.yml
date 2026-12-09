@@ -1,5 +1,53 @@
 name: awg-exit
 services:
+  beszel:
+    image: henrygd/beszel:${BESZEL_VERSION:-0.21.2}
+    restart: unless-stopped
+    environment:
+      APP_URL: https://${DOMAIN}/monitor
+      CONTAINER_DETAILS: "false"
+    volumes:
+      - beszel_data:/beszel_data
+      - beszel_socket:/beszel_socket
+    networks:
+      - backend
+    healthcheck:
+      test: [CMD, /beszel, health, --url, "http://localhost:8090"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+  beszel-agent:
+    image: henrygd/beszel-agent:${BESZEL_VERSION:-0.21.2}
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      KEY_FILE: /run/config/hub-key.pub
+      TOKEN_FILE: /run/config/agent-token
+      DOCKER_IMAGE_CHECK: "false"
+    volumes:
+      - beszel_agent_data:/var/lib/beszel-agent
+      - beszel_socket:/beszel_socket
+      - ./.runtime/monitor:/run/config:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: [CMD, /agent, health]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+  monitor-setup:
+    image: node:22-alpine
+    profiles: [tools]
+    entrypoint: [node, /setup/monitor-setup.mjs]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./scripts/monitor-setup.mjs:/setup/monitor-setup.mjs:ro
+      - ./.runtime/monitor:/run/setup
+    networks:
+      - backend
   awg:
     image: local/awg-exit:${WG_VERSION}-subpath1
     build:
@@ -61,6 +109,9 @@ networks:
       config:
         - subnet: 172.30.66.0/24
 volumes:
+  beszel_data:
+  beszel_agent_data:
+  beszel_socket:
   awg_data:
   caddy_data:
   caddy_config:

@@ -7,6 +7,7 @@ Bộ cài cho **VPS Ubuntu 24.04 mới**, có public IPv4, kernel hỗ trợ DKM
 - AmneziaWG: **UDP/443**, **10.6.6.0/24**, server **10.6.6.1**, peer từ .2.
 - Cổng và subnet được truyền qua `INIT_*` **trước lần chạy đầu tiên**.
 - Backend panel không publish TCP/51821. Caddy tắt HTTP/3.
+- Beszel hub + local agent: `https://DOMAIN/monitor/`, không mở thêm cổng.
 - wg-easy **15.5.0**, bản stable mới nhất đã kiểm tra ngày 09/12/2026; Caddy 2.11.9.
 
 ## Trạng thái website
@@ -88,6 +89,63 @@ Gói UDP không hợp lệ thường bị AWG bỏ im lặng. Cookie reply với
 MAC hợp lệ dưới tải là hành vi giao thức; không cam kết mọi probe đều im lặng.
 
 ## Vận hành và backup
+
+### Beszel giám sát chính VPS
+
+Cài mới tự triển khai **Beszel 0.21.2**, gồm hub và agent trên cùng server.
+Với `DOMAIN=vpn.dotmain.com`, giao diện ở `https://vpn.dotmain.com/monitor/`.
+Caddy dùng cùng chứng chỉ HTTPS sẵn có và chuyển WebSocket nếu cần.
+
+Hub không publish port 8090. Agent dùng host network để đo mạng thật nhưng chỉ
+lắng nghe Unix socket chia sẻ với hub; không mở TCP/45876. Agent đọc Docker socket
+để lấy chỉ số container; `CONTAINER_DETAILS=false` trên hub tắt xem inspect/log
+container qua giao diện. Docker socket là quyền truy cập nhạy cảm kể cả khi bind
+read-only; chỉ cấp tài khoản monitor cho người quản trị tin cậy.
+
+Bộ cài tự tạo admin riêng bằng `MONITOR_EMAIL` (mặc định `ACME_EMAIL`) và mật khẩu
+ngẫu nhiên, tự thêm local system và đợi agent online. Tài khoản này độc lập với
+wg-easy. Xem bằng:
+
+```bash
+sudo cat .runtime/monitor/credentials.txt
+```
+
+Lưu mật khẩu rồi xóa file credentials nếu muốn. Không xóa phần còn lại của
+`.runtime/monitor`: có public key, token ghép agent và trạng thái cài đặt. Chúng
+không nằm trong Git. Mật khẩu bootstrap được loại khỏi environment hub sau khi
+ghép xong. Có thể đổi mật khẩu trong Beszel; lần cập nhật sau không đặt lại nó.
+
+**Thêm vào VPS đã cài** mà không build/restart AWG:
+
+```bash
+cd ~/awg-exit # hoặc thư mục repo thực tế
+git pull --ff-only
+sudo bash scripts/monitor.sh
+sudo cat .runtime/monitor/credentials.txt
+```
+
+Không bắt buộc thêm biến mới vào `.env` cũ. Script tái tạo Caddy để nhận route
+`/monitor/`, gây gián đoạn web ngắn; kết nối AWG giữ nguyên. Dùng `--no-proxy` chỉ
+cho kiểm thử hoặc khi bạn tự quản lý reverse proxy. Nếu bootstrap lỗi, giữ nguyên
+`.runtime/monitor` và chạy lại script để tiếp tục. Nếu hub đã có database riêng
+không thuộc bộ cài, script từ chối khởi tạo đè.
+
+Dữ liệu Beszel lưu trong volume `awg-exit_beszel_data`, khóa/trạng thái agent
+trong `awg-exit_beszel_agent_data`. `backup.sh` hiện chỉ backup AWG; muốn backup
+monitoring cần sao lưu hai volume Beszel và `.runtime/monitor` riêng khi hub/agent
+đã dừng. Không dùng `docker compose down -v` vì sẽ xóa cả dữ liệu AWG và Beszel.
+
+Theo dõi tình trạng:
+
+```bash
+sudo docker compose ps beszel beszel-agent
+sudo docker compose logs --tail 100 beszel beszel-agent
+```
+
+Tham khảo: https://beszel.dev/guide/reverse-proxy và
+https://beszel.dev/guide/getting-started .
+
+### AWG
 
 ```bash
 sudo bash scripts/status.sh

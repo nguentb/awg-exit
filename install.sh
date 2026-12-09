@@ -96,7 +96,8 @@ YAML
 fi
 # Recreate without INIT_* so the initial password is not retained in container env.
 docker compose up -d --force-recreate awg
-docker compose up -d caddy
+bash scripts/monitor.sh
 rm -f .runtime/init.env .runtime/init.yml
 bash scripts/status.sh
 printf '\nPanel: https://%s/awg/\nInitial login: sudo cat .runtime/credentials.txt\nRun sudo bash scripts/verify.sh after DNS/TLS are ready.\n' "$DOMAIN"
+printf 'Monitor: https://%s/monitor/\nMonitor login: sudo cat .runtime/monitor/credentials.txt\n' "$DOMAIN"

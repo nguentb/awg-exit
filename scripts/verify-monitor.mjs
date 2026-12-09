@@ -1,0 +1,21 @@
+// Public reverse-proxy smoke check. No credentials are needed or printed.
+import assert from 'node:assert/strict';
+const base = process.env.MONITOR_TEST_ORIGIN ?? `https://${process.env.DOMAIN}`;
+assert.ok(!base.includes('undefined'), 'Set DOMAIN or MONITOR_TEST_ORIGIN');
+let response = await fetch(`${base}/monitor`, { redirect: 'manual' });
+assert.equal(response.status, 308, 'Missing canonical /monitor/ redirect');
+assert.ok(response.headers.get('location')?.endsWith('/monitor/'));
+response = await fetch(`${base}/monitor/`);
+assert.equal(response.status, 200, 'Monitor page failed');
+const html = await response.text();
+const script = html.match(/src="([^" ]+\.js)"/);
+assert.ok(script, 'No monitor JS asset found');
+const asset = new URL(script[1], `${base}/monitor/`);
+assert.ok(asset.pathname.startsWith('/monitor/'), 'Monitor asset escaped its subpath');
+response = await fetch(asset);
+assert.equal(response.status, 200, 'Monitor JS asset failed');
+assert.ok(!/text\/html/i.test(response.headers.get('content-type')), 'JS request returned HTML');
+response = await fetch(`${base}/monitor/api/beszel/first-run`);
+assert.equal(response.status, 200, 'Monitor API proxy failed');
+assert.equal((await response.json()).firstRun, false, 'Monitor has no initialized account');
+console.log('Monitor: redirect, subpath page, JS and initialized hub API verified.');

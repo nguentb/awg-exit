@@ -16,4 +16,9 @@ code=$(curl --silent --show-error -o "$tmp/session" -w '%{http_code}' "https://$
 grep -qi '<!doctype\|<html' "$tmp/session" && { echo 'API incorrectly returned HTML'; exit 1; }
 [[ -z $(docker compose port awg 51821 2>/dev/null) ]] || { echo 'Admin port is published unexpectedly'; exit 1; }
 echo 'HTTPS, panel assets, session API, AWG port/subnet and private backend verified.'
+if [[ -f .runtime/monitor/initialized.json ]]; then
+  DOMAIN="$DOMAIN" node scripts/verify-monitor.mjs
+  docker compose exec -T beszel /beszel health --url http://localhost:8090
+  docker compose exec -T beszel-agent /agent health
+fi
 echo 'Now log in, enable 2FA, create a peer and verify handshake + Internet exit IP from a client.'
