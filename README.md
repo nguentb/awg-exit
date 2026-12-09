@@ -72,6 +72,29 @@ Caddy chuyển nguyên prefix tới Nuxt, không strip prefix. Đây là bản b
 patch nhỏ, **không phải image nguyên bản có sẵn hỗ trợ subpath**. OAuth không
 được bật/cấu hình trong bộ cài.
 
+## Sửa panel từ chối H1=1, H2=2, H3=3, H4=4
+
+wg-easy 15.5.0 giới hạn custom H từ 5 trở lên, trong khi AWG 3.1 khuyến nghị
+giá trị tương thích 1/2/3/4 khi dùng Header Protection. Bộ cài thêm patch cho phép
+mỗi ô nhận đúng giá trị tương thích tương ứng; vẫn giữ giới hạn cũ cho custom H.
+Không mở các khoảng 1-4 hoặc cho phép H1 dùng giá trị tương thích của H2.
+
+Cập nhật VPS đã cài (không chạy lại bước khởi tạo, không đổi khóa/peer/subnet):
+
+```bash
+cd ~/awg-exit # hoặc thư mục bạn đã clone
+git pull --ff-only
+sudo bash scripts/backup.sh
+sudo bash scripts/prepare.sh
+sudo docker compose up -d --no-deps --force-recreate awg
+sudo bash scripts/verify.sh
+```
+
+Việc restart AWG làm client gián đoạn ngắn. Sau khi build xong và panel hoạt động,
+reload trang, điền H1=1/H2=2/H3=3/H4=4 cùng HeaderProtectionKey. S1-S4 phải >=12.
+Xuất lại config client; mọi client cần hỗ trợ AWG 3.1. Patch chỉ sửa xác thực
+trong panel, không thay đổi giao thức của kernel module.
+
 ## Kiểm tra trước khi dùng thật
 
 `verify.sh` kiểm tra HTTPS, HTML panel, tải JS, session API, cổng/subnet AWG và
