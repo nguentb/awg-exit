@@ -63,7 +63,7 @@ printf 'amneziawg\n' > /etc/modules-load.d/awg-exit.conf
 # Never flush host firewall or change SSH rules. Docker publishes only the three
 # declared ports; cloud firewall/UFW must separately permit them (see README).
 bash scripts/prepare.sh
-docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker run --rm --network none -e DOMAIN -e ACME_EMAIL -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "${CADDY_IMAGE:?}" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 if [[ ! -f .runtime/installed ]]; then
   # Refuse to initialize an existing database with potentially different CIDR.
   if [[ ! -f .runtime/init.env ]] && docker volume inspect awg-exit_awg_data >/dev/null 2>&1; then

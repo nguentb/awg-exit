@@ -49,7 +49,7 @@ fi
 docker compose up -d --no-deps --force-recreate --wait beszel beszel-agent
 rm -f .runtime/monitor/auth.json .runtime/monitor/init.env .runtime/monitor-init.yml
 if [[ ${1:-} != --no-proxy ]]; then
-  docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  docker run --rm --network none -e DOMAIN -e ACME_EMAIL -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "${CADDY_IMAGE:?}" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
   docker compose up -d --no-deps --force-recreate caddy
 fi
 printf 'Beszel ready: https://%s/monitor/\nLogin: sudo cat .runtime/monitor/credentials.txt\n' "$DOMAIN"
