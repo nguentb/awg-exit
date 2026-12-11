@@ -14,4 +14,4 @@ if ! command -v docker >/dev/null; then apt-get install -y docker.io docker-comp
 docker compose version >/dev/null
 systemctl enable --now docker
 docker compose pull caddy
-bash scripts/monitor.sh
+bash scripts/monitor.sh "$@"

@@ -28,6 +28,9 @@ with tempfile.TemporaryDirectory() as tmp:
     output = run([], '0\n')
     assert '1)' in output and '2)' in output and '0)' in output
     assert not (root/'.env').exists()
+    output = run([], '2\n0\n0\n')
+    assert 'Chi Hub' in output and 'Hub + Agent' in output and 'Chi Agent' in output
+    assert not (root/'.env').exists()
 
     answers = '\n'.join(['vpn.menu.test', 'admin@menu.test', '', '99999', '9443',
                          '10.30.40.x', '', '', '', '']) + '\n'

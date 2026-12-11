@@ -100,18 +100,47 @@ PY
   echo 'Da luu .env (quyen 600).'
 }
 
+configure_agent() {
+  if ! command -v python3 >/dev/null; then apt-get update && apt-get install -y python3 || return 1; fi
+  python3 scripts/agent-config.py
+}
+
+beszel_menu() {
+  local selected
+  while true; do
+    printf '\n===== BESZEL =====\n1) Chi Hub\n2) Hub + Agent (Docker cung VPS)\n3) Chi Agent (binary/systemd)\n0) Quay lai\n'
+    IFS= read -r -p 'Lua chon [0]: ' selected || return 0
+    case "${selected:-0}" in
+      1|2)
+        if configure beszel; then
+          local args=()
+          [[ $selected != 1 ]] || args+=(--hub-only)
+          if bash scripts/install-monitor.sh "${args[@]}"; then echo 'Da cai Beszel.'; else echo 'Cai Beszel that bai; xem loi o tren.'; fi
+        else echo 'Da huy cau hinh.'; fi
+        ;;
+      3)
+        if configure_agent; then
+          if bash scripts/install-agent.sh; then echo 'Da cai agent binary.'; else echo 'Cai agent that bai; xem loi o tren.'; fi
+        fi
+        ;;
+      0) return 0 ;;
+      *) echo 'Chon 1, 2, 3 hoac 0.' ;;
+    esac
+  done
+}
+
 if [[ ${1:-} == update ]]; then
   [[ $# == 1 ]] || { echo 'Usage: wg-manager update'; exit 1; }
   exec bash scripts/update.sh
 fi
 if [[ ${1:-} == --configure-only ]]; then
-  [[ ${2:-} == wg || ${2:-} == beszel ]] || { echo 'Usage: menu.sh --configure-only wg|beszel'; exit 1; }
-  configure "$2"
+  [[ ${2:-} == wg || ${2:-} == beszel || ${2:-} == agent ]] || { echo 'Usage: menu.sh --configure-only wg|beszel|agent'; exit 1; }
+  if [[ $2 == agent ]]; then configure_agent; else configure "$2"; fi
   exit
 fi
 [[ $# == 0 ]] || { echo 'Usage: wg-manager [update]'; exit 1; }
 while true; do
-  printf '\n===== WIREGUARD MANAGER =====\n1) Cai dat wg-easy + website + SSL\n2) Cai dat Beszel hub + agent\n3) Cap nhat script\n0) Thoat\n'
+  printf '\n===== WIREGUARD MANAGER =====\n1) Cai dat wg-easy + website + SSL\n2) Cai dat Beszel\n3) Cap nhat script\n0) Thoat\n'
   IFS= read -r -p 'Lua chon [0]: ' choice || exit 0
   case "${choice:-0}" in
     1)
@@ -120,9 +149,7 @@ while true; do
       else echo 'Da huy cau hinh.'; fi
       ;;
     2)
-      if configure beszel; then
-        if bash scripts/install-monitor.sh; then echo 'Da cai Beszel.'; else echo 'Cai Beszel that bai. Xem loi o tren.'; fi
-      else echo 'Da huy cau hinh.'; fi
+      beszel_menu
       ;;
     3)
       if bash scripts/update.sh; then exec bash "$0"; fi

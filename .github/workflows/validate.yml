@@ -17,6 +17,9 @@ jobs:
       - name: Initialize hub, authenticate and verify local agent
         run: |
           cp .env.example .env
+          bash scripts/monitor.sh --hub-only --no-proxy
+          test -z "$(docker compose ps -q beszel-agent)"
+          test ! -f .runtime/monitor/hub-key.pub
           bash scripts/monitor.sh --no-proxy
           test ! -f .runtime/monitor/auth.json
           test ! -f .runtime/monitor/init.env
@@ -67,6 +70,7 @@ jobs:
           node scripts/test-defaults.mjs
           python3 scripts/test-menu.py
           python3 scripts/test-update.py
+          python3 scripts/test-agent-config.py
       - name: Start real WireGuard v14 with configured port and subnet
         run: |
           cp .env.example .env

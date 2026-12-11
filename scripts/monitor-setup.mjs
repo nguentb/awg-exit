@@ -22,7 +22,10 @@ token = login.token;
 if (!token || !login.record?.id) throw new Error('Beszel authentication did not return a user');
 const host = '/beszel_socket/beszel.sock';
 const query = '/api/collections/systems/records?filter=' + encodeURIComponent(`host="${host}"`);
-if (mode === 'provision') {
+if (mode === 'hub') {
+  fs.writeFileSync(`${dir}/initialized.json`, JSON.stringify({ version: 1, hubOnly: true }) + '\n', { mode: 0o600 });
+  console.log('Beszel: authenticated hub initialized without a local agent.');
+} else if (mode === 'provision') {
   const info = await api('/api/beszel/info');
   if (!/^ssh-ed25519 /.test(info.key)) throw new Error('Unexpected hub public key');
   fs.writeFileSync(`${dir}/hub-key.pub`, info.key + '\n', { mode: 0o644 });

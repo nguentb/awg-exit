@@ -27,7 +27,7 @@ Menu:
 
 ```text
 1) Cai dat wg-easy + website + SSL
-2) Cai dat Beszel hub + agent
+2) Cai dat Beszel
 3) Cap nhat script
 0) Thoat
 ```
@@ -39,8 +39,17 @@ Hash bcrypt được nhập ẩn; Enter giữ hash có sẵn. Không tự sinh m
 
 Lựa chọn 1 hỏi domain, email SSL, WG_HOST, WG_PORT, WG_DEFAULT_ADDRESS,
 WG_DEFAULT_DNS, PORT, LANG, PASSWORD_HASH rồi chỉ cài WireGuard + web/Caddy.
-Lựa chọn 2 hỏi domain, email SSL và email Beszel; tự cài Docker nếu thiếu, chạy
-hub/agent và Caddy, không cần cài WireGuard trước. Nếu chưa cài Beszel, `/monitor/`
+Lựa chọn 2 mở menu con:
+
+```text
+1) Chi Hub
+2) Hub + Agent (Docker cung VPS)
+3) Chi Agent (binary/systemd)
+0) Quay lai
+```
+
+Chỉ Hub và Hub+Agent hỏi domain, email SSL, email Beszel; tự cài Docker nếu thiếu
+và chạy Caddy, không cần cài WireGuard trước. Nếu chưa cài Beszel, `/monitor/`
 chưa hoạt động; tương tự `/wg/` khi chưa cài WireGuard. Website/SSL dùng chung.
 
 `.env` được ghi quyền 600, bản trước lưu trong `.runtime/env-backups/`. Phiên bản
@@ -153,6 +162,30 @@ middleware upstream. Kiểm thử kiểm tra yêu cầu bị từ chối và kh�
 peer, đồng thời kiểm tra login/API sau xác thực. Bộ cài giữ image nguyên bản.
 
 ## Beszel
+
+### Ba chế độ cài
+
+- **Chỉ Hub**: giao diện/database ở `/monitor/`, không tạo system local và không
+  khởi động agent mới. Không tự gỡ agent đã có từ trước.
+- **Hub + Agent**: hai container cùng VPS, ghép local system tự động qua Unix socket.
+- **Chỉ Agent**: cài binary native bằng installer Beszel chính thức đã lưu trong
+  `vendor/beszel`, chạy service `beszel-agent` của systemd; không cài Hub/Caddy/Docker.
+
+Agent binary hỏi **Hub URL, public key ssh-ed25519, cổng agent (45876), token** từ
+Add System của panel Beszel. Dán từng trường, không dán cả lệnh shell. Cấu hình
+lưu quyền 600 tại `.runtime/binary-agent/config.json`; binary/service do installer
+upstream quản lý ở `/opt/beszel-agent` và systemd. Binary được tải đúng phiên bản
+BESZEL_VERSION từ release upstream, có kiểm tra checksum. Auto-update được tắt.
+
+Kết nối ra Hub dùng HUB_URL/token qua WebSocket; xem trạng thái online trong Hub.
+Nếu dùng cách Hub chủ động kết nối SSH đến agent, cần mở đúng cổng agent ở
+firewall. Không cài thêm agent binary nếu Docker local agent đang chạy.
+
+Chuyển Hub-only sang Hub+Agent dùng lại tài khoản đã tạo, không reset mật khẩu.
+Cần file credentials ban đầu còn đúng; nếu bạn đã đổi mật khẩu/xóa credentials,
+hãy dùng Agent-only với key/token từ panel thay vì đặt lại database Hub.
+
+Không có tính năng nhận/chạy lệnh từ web trong bản này.
 
 Hub/agent cùng server, hub chỉ trong Docker backend, agent dùng Unix socket và
 host networking. Không mở TCP/8090 hoặc TCP/45876. Tài khoản độc lập, email mặc
