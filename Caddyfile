@@ -22,13 +22,19 @@
         header Cache-Control "no-store"
         header X-Robots-Tag "noindex, nofollow"
     }
-    handle /awg {
-        redir * /awg/ 308
+    handle /wg {
+        redir * /wg/ 308
     }
-    handle /awg/* {
-        reverse_proxy awg:51821
+    handle_path /wg/* {
+        reverse_proxy wg:51821
         header Cache-Control "no-store"
         header X-Robots-Tag "noindex, nofollow"
+    }
+    handle /awg {
+        redir * /wg/ 308
+    }
+    handle /awg/* {
+        redir * /wg/ 308
     }
     handle {
         root * /srv

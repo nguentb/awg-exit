@@ -39,7 +39,14 @@ jobs:
           curl -sSI http://127.0.0.1:18080/monitor || true
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - port: 8443
+            subnet: 10.6.6.0/24
+          - port: 9443
+            subnet: 10.20.30.0/24
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,8 +59,27 @@ jobs:
           for script in scripts/*.mjs; do node --check "$script"; done
           node scripts/check-site.mjs
           docker compose --env-file .env.example config --quiet
-      - name: Build pinned upstream with subpath patch
+      - name: Start real WireGuard v14 with configured port and subnet
         run: |
           cp .env.example .env
+          sed -i 's/^WG_PORT=.*/WG_PORT=${{ matrix.port }}/;s|^WG_SUBNET=.*|WG_SUBNET=${{ matrix.subnet }}|' .env
+          sudo modprobe wireguard
           bash scripts/prepare.sh
-          docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          bash scripts/start-wg.sh
+          export WG_PASSWORD="$(sed -n 's/^Password: //p' .runtime/wg-credentials.txt)"
+          docker compose exec -T -e WG_PASSWORD wg node --input-type=module < scripts/test-wg-peer.mjs
+          unset WG_PASSWORD
+          if WG_PORT=9999 node scripts/init-wg.mjs; then echo 'Port mutation was incorrectly accepted'; exit 1; fi
+      - name: Verify panel proxy, authentication and legacy URL redirect
+        run: |
+          docker compose run --rm --no-deps -d --name wg-proxy-test -e DOMAIN=:80 -p 127.0.0.1:18080:80 caddy
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18080/wg/api/session >/dev/null; then break; fi
+            sleep 1
+          done
+          WG_TEST_ORIGIN=http://127.0.0.1:18080 node scripts/verify-wg-web.mjs
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          docker compose logs --tail 100 wg
+          docker logs wg-proxy-test 2>&1 || true

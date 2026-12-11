@@ -4,11 +4,10 @@ umask 077
 cd "$(dirname "$0")/.."
 source .env
 mkdir -p backups
-file="awg-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
-# Stop the database writer for a consistent backup. Always restart on failure.
-trap 'docker compose start awg >/dev/null' EXIT
-docker compose stop awg
-docker run --rm --entrypoint tar -v awg-exit_awg_data:/data:ro \
-  "local/awg-exit:${WG_VERSION}-subpath1" -czf - -C /data . > "backups/$file"
+file="wg-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+trap 'docker compose start wg >/dev/null' EXIT
+docker compose stop wg
+docker run --rm --entrypoint tar -v awg-exit_wg_data:/data:ro \
+  "${WG_IMAGE:-ghcr.io/wg-easy/wg-easy:14}" -czf - -C /data . > "backups/$file"
 [[ -s backups/$file ]]
-echo "Backup: backups/$file (contains private keys and database; store securely)."
+echo "Backup: backups/$file (private keys and peer data). Save .runtime/wg.env separately."

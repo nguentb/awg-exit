@@ -49,37 +49,38 @@ services:
       - ./.runtime/monitor:/run/setup
     networks:
       - backend
-  awg:
-    image: local/awg-exit:${WG_VERSION}-subpath1
-    build:
-      context: .build/wg-easy
+  wg:
+    image: ${WG_IMAGE:-ghcr.io/wg-easy/wg-easy:14}
     restart: unless-stopped
+    env_file:
+      - path: .runtime/wg.env
+        required: false
+    entrypoint: [/bin/sh, -ec]
+    command: ['test -n "$$PASSWORD_HASH" || { echo "Run install.sh first: panel password missing" >&2; exit 1; }; exec /usr/bin/dumb-init node server.js']
     environment:
-      HOST: 0.0.0.0
+      WEBUI_HOST: 0.0.0.0
       PORT: "51821"
-      INSECURE: "false"
-      DISABLE_IPV6: "true"
-      EXPERIMENTAL_AWG: "true"
-      OVERRIDE_AUTO_AWG: awg
-      WG_INTERFACE: awg0
-      NUXT_APP_BASE_URL: /awg/
-      TRUSTED_PROXIES: 172.30.66.2
+      WG_HOST: ${VPN_HOST}
+      WG_PORT: ${WG_PORT:-8443}
+      WG_CONFIG_PORT: ${WG_PORT:-8443}
+      WG_DEFAULT_DNS: ${WG_DNS:-1.1.1.1,1.0.0.1}
+      WG_ALLOWED_IPS: 0.0.0.0/0,::/0
+      LANG: vi
+      UI_TRAFFIC_STATS: "true"
     volumes:
-      - awg_data:/etc/wireguard
-      - /lib/modules:/lib/modules:ro
+      - wg_data:/etc/wireguard
     ports:
-      - "443:443/udp"
+      - "${WG_PORT:-8443}:${WG_PORT:-8443}/udp"
     cap_add:
       - NET_ADMIN
     sysctls:
       net.ipv4.ip_forward: "1"
       net.ipv4.conf.all.src_valid_mark: "1"
-      net.ipv6.conf.all.disable_ipv6: "1"
     networks:
       backend:
-        ipv4_address: 172.30.66.3
+        ipv4_address: 172.30.66.5
     healthcheck:
-      test: [CMD-SHELL, "awg show awg0 listen-port | grep -qx 443"]
+      test: [CMD-SHELL, 'test "$$(wg show wg0 listen-port)" = "$$WG_PORT"']
       interval: 15s
       timeout: 5s
       retries: 8
@@ -102,7 +103,7 @@ services:
       backend:
         ipv4_address: 172.30.66.2
     depends_on:
-      awg:
+      wg:
         condition: service_healthy
 networks:
   backend:
@@ -113,6 +114,6 @@ volumes:
   beszel_data:
   beszel_agent_data:
   beszel_socket:
-  awg_data:
+  wg_data:
   caddy_data:
   caddy_config:

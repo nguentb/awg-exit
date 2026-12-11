@@ -1,194 +1,141 @@
-# AWG exit + RetroStream
+# WireGuard exit + website + Beszel
 
-Bộ cài cho **VPS Ubuntu 24.04 mới**, có public IPv4, kernel hỗ trợ DKMS.
+Bộ cài Ubuntu 24.04: **WireGuard thường**, **wg-easy v14 nguyên bản**, không
+cài/build AmneziaWG. Tên repository/project Docker `awg-exit` được giữ để cập
+nhật tại chỗ và giữ nguyên dữ liệu website, SSL, Beszel.
 
-- Website HTML: `https://DOMAIN/`, TCP/443; TCP/80 phục vụ ACME và chuyển HTTPS.
-- Panel wg-easy: `https://DOMAIN/awg/`, qua HTTPS, không cần SSH tunnel.
-- AmneziaWG: **UDP/443**, **10.6.6.0/24**, server **10.6.6.1**, peer từ .2.
-- Cổng và subnet được truyền qua `INIT_*` **trước lần chạy đầu tiên**.
-- Backend panel không publish TCP/51821. Caddy tắt HTTP/3.
-- Beszel hub + local agent: `https://DOMAIN/monitor/`, không mở thêm cổng.
-- wg-easy **15.5.0**, bản stable mới nhất đã kiểm tra ngày 09/12/2026; Caddy 2.11.9.
+| Dịch vụ | Địa chỉ / cổng |
+|---|---|
+| Website HTML | `https://DOMAIN/`, TCP/443 |
+| Panel wg-easy v14 | `https://DOMAIN/wg/` |
+| Đường dẫn cũ `/awg/` | Redirect về `/wg/` |
+| WireGuard | UDP/8443 mặc định, đổi trong `.env` |
+| Beszel hub + local agent | `https://DOMAIN/monitor/` |
+| Caddy ACME | TCP/80; SSL cấp/gia hạn tự động |
 
-## Trạng thái website
+## Cài mới
 
-Đã đóng gói bản đầy đủ từ `D:\fake site\html`, gồm HTML đã sửa, JS, CSS gốc,
-ảnh, favicon và game SVG. HTML trùng khớp bản `retrostream-edit` trong workspace.
-Chạy `node scripts/check-site.mjs` để kiểm tra tham chiếu tài nguyên cục bộ.
-Bộ cài dừng trước khi triển khai nếu thiếu file. Font Google vẫn là tài nguyên ngoài.
-
-## Push lên GitHub
-
-Chạy PowerShell **trong thư mục này**, sau khi bổ sung tài nguyên web:
-
-```powershell
-git init -b main
-git add .
-git commit -m "Add AWG exit deployment"
-git remote add origin https://github.com/nguentb/awg-exit.git
-git push -u origin main
-```
-
-`.env`, `.runtime`, backup và source build không được commit. Không chạy `git add -f`
-cho các thư mục này. Repository: https://github.com/nguentb/awg-exit (public, clone không cần đăng nhập).
-
-## Cài trên VPS
-
-Trỏ DNS A của DOMAIN trực tiếp về VPS. Nếu dùng Cloudflare, để **DNS only**.
-VPN_HOST có thể dùng IP hoặc một hostname DNS-only riêng. Chỉ tạo AAAA nếu IPv6
-public thực sự hoạt động. Mở security group/firewall cho TCP/80, TCP/443, UDP/443
-và giữ nguyên cổng SSH đang dùng. Script không tự sửa/flush firewall host.
-Docker có thể đi ngoài chính sách UFW; chỉ các cổng được liệt kê trong compose
-được publish. Không thêm port 51821.
+DNS A của DOMAIN trỏ thẳng về public IPv4 VPS. Cloudflare chọn DNS only. Mở
+TCP/80, TCP/443, UDP/8443 (hoặc WG_PORT bạn chọn), giữ cổng SSH hiện có.
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y git
-git clone https://github.com/nguentb/awg-exit.git awg-exit
+git clone https://github.com/nguentb/awg-exit.git
 cd awg-exit
 cp .env.example .env
 nano .env
 sudo bash install.sh
-sudo cat .runtime/credentials.txt
+sudo cat .runtime/wg-credentials.txt
 sudo bash scripts/verify.sh
 ```
 
-Sửa `DOMAIN`, `VPN_HOST`, `ACME_EMAIL` trong `.env`. File này là cấu hình shell
-do quản trị viên tin cậy tạo, không chạy file cấu hình nhận từ nguồn không tin cậy.
-Mật khẩu admin ngẫu nhiên được tạo trên VPS; không nằm trong Git. Đăng nhập
-`https://DOMAIN/awg/`, bật 2FA, rồi xóa `.runtime/credentials.txt` sau khi lưu mật
-khẩu vào password manager.
+Ví dụ `.env`:
 
-Bộ cài tải source **wg-easy chính chủ** theo tag và kiểm tra commit cố định, áp
-patch `/awg/`, build image tại VPS. Cần đủ RAM/disk cho Node build và DKMS
-(khuyến nghị 4 GB RAM trở lên). Cài kernel module bằng PPA Amnezia chính thức;
-không tự reboot hoặc nâng toàn bộ hệ thống. Nếu Secure Boot/kernel gây lỗi
-modprobe, script dừng và không fallback sang WireGuard thường.
+```dotenv
+DOMAIN=vpn.tenmien.com
+VPN_HOST=vpn.tenmien.com
+ACME_EMAIL=admin@tenmien.com
+WG_PORT=8443
+WG_SUBNET=10.6.6.0/24
+WG_DNS=1.1.1.1,1.0.0.1
+WG_IMAGE=ghcr.io/wg-easy/wg-easy:14
+CADDY_IMAGE=caddy:2.11.9-alpine
+BESZEL_VERSION=0.21.2
+```
 
-## Panel dưới /awg/
+**Port/subnet phải chọn trước lần cài đầu**. v14 nguyên bản ghi cố định prefix
+`/24`, nên bộ cài nhận subnet IPv4 private `/24`, ví dụ `10.6.6.0/24` hoặc
+`10.20.30.0/24`; không nhận `/16`, `/23`... Server là địa chỉ `.1`, peer từ `.2`.
+Script kiểm tra trùng route host và mạng Docker `172.30.66.0/24`. Sau khởi tạo,
+script từ chối thay port/subnet không khớp trạng thái đã lưu, tránh làm hỏng peer.
 
-Upstream dùng nhiều URL `/api/...` tuyệt đối. `scripts/patch-upstream.mjs` thêm
-Nuxt baseURL `/awg/`, sửa URL API/download, redirect phía server và cookie path.
-Caddy chuyển nguyên prefix tới Nuxt, không strip prefix. Đây là bản build có
-patch nhỏ, **không phải image nguyên bản có sẵn hỗ trợ subpath**. OAuth không
-được bật/cấu hình trong bộ cài.
+Panel dùng **mật khẩu**, không có username/2FA như v15. Mật khẩu ngẫu nhiên được
+tạo tại VPS, bcrypt hash lưu trong `.runtime/wg.env`. Không có bước build Node,
+không cần DKMS/PPA Amnezia. Docker Compose **2.24+** được yêu cầu. Bộ cài không
+tự nâng phiên bản Docker đã tồn tại.
 
-## Kiểm tra trước khi dùng thật
+Sau khi lưu mật khẩu vào password manager, có thể xóa `.runtime/wg-credentials.txt`.
+**Giữ `.runtime/wg.env` và `.runtime/wg-state.json`**. Không commit `.env`, runtime
+hoặc backup. File `.env` là shell config đáng tin cậy do quản trị viên chỉnh.
 
-`verify.sh` kiểm tra HTTPS, HTML panel, tải JS, session API, cổng/subnet AWG và
-panel không publish port riêng. Vẫn cần thử bằng trình duyệt: đăng nhập, reload
-`/awg/`, bật 2FA, tạo/xóa peer, tải config/QR và one-time link.
+## Chuyển VPS cũ từ AWG sang WireGuard thường
 
-Từ một máy khác, import config vào client AmneziaWG tương thích, kiểm tra
-handshake, DNS, IP public đầu ra, mất kết nối VPN và reboot VPS. Đừng dùng client
-WireGuard thường. Server mặc định IPv4-only; config gồm `::/0` nhằm tránh IPv6
-đi thẳng, nhưng **cần bật kill switch/chặn IPv6 trên client và kiểm tra thực tế**,
-đặc biệt nếu ứng dụng tự bỏ route IPv6 khi không có địa chỉ IPv6 tunnel.
+Mở UDP/8443 ở cloud firewall trước. Với UFW đang bật: `sudo ufw allow 8443/udp`.
 
-Gói UDP không hợp lệ thường bị AWG bỏ im lặng. Cookie reply với một số gói có
-MAC hợp lệ dưới tải là hành vi giao thức; không cam kết mọi probe đều im lặng.
+```bash
+cd ~/awg-exit # thay bằng thư mục clone thực tế
+git pull --ff-only
+nano .env
+# Thêm WG_PORT=8443 và WG_SUBNET=10.6.6.0/24; bỏ WG_VERSION/WG_COMMIT cũ nếu muốn.
+sudo bash install.sh
+sudo cat .runtime/wg-credentials.txt
+sudo bash scripts/verify.sh
+```
 
-## Vận hành và backup
+Installer chạy WG mới ở container/IP/volume riêng, kiểm tra port, subnet, đăng
+nhập và API trước. Sau đó dừng AWG cũ, backup `/etc/wireguard` vào
+`backups/legacy-awg-*`, xóa container AWG và bỏ file autoload riêng của bộ cài cũ.
+Không xóa volume AWG cũ, không purge package/PPA dùng chung với dịch vụ khác.
+Nếu backup lỗi, AWG cũ được bật lại. Caddy restart ngắn để đổi upstream panel.
+Đóng UDP/443 ở cloud firewall sau khi đã chuyển xong; web TCP/443 vẫn giữ.
 
-### Beszel giám sát chính VPS
+**Peer AWG v15 không được chuyển tự động sang v14.** Tạo peer mới tại `/wg/`,
+tải config/QR và import bằng client WireGuard thường. Kiểm tra handshake, IP
+đầu ra và DNS. Bản này phục vụ IPv4 exit; config giữ `::/0` để tránh đi thẳng,
+nhưng cần kiểm tra chặn IPv6/kill switch trên từng client.
 
-Cài mới tự triển khai **Beszel 0.21.2**, gồm hub và agent trên cùng server.
-Với `DOMAIN=vpn.dotmain.com`, giao diện ở `https://vpn.dotmain.com/monitor/`.
-Caddy dùng cùng chứng chỉ HTTPS sẵn có và chuyển WebSocket nếu cần.
+## Website và SSL
 
-Hub không publish port 8090. Agent dùng host network để đo mạng thật nhưng chỉ
-lắng nghe Unix socket chia sẻ với hub; không mở TCP/45876. Agent đọc Docker socket
-để lấy chỉ số container; `CONTAINER_DETAILS=false` trên hub tắt xem inspect/log
-container qua giao diện. Docker socket là quyền truy cập nhạy cảm kể cả khi bind
-read-only; chỉ cấp tài khoản monitor cho người quản trị tin cậy.
+Website trong `site/` là bản đầy đủ từ `D:\fake site\html`. Giữ web TCP/443 và
+tắt HTTP/3. Caddy tự xin/gia hạn chứng chỉ khi DNS, TCP/80 và TCP/443 thông.
+Không cần Certbot. `/wg/` dùng URL tương đối của v14 và Caddy strip prefix;
+**không patch mã nguồn wg-easy**. v14 là phiên bản cũ được chọn theo yêu cầu.
 
-Bộ cài tự tạo admin riêng bằng `MONITOR_EMAIL` (mặc định `ACME_EMAIL`) và mật khẩu
-ngẫu nhiên, tự thêm local system và đợi agent online. Tài khoản này độc lập với
-wg-easy. Xem bằng:
+## Beszel
+
+Hub/agent cùng server, hub chỉ trong Docker backend, agent dùng Unix socket và
+host networking. Không mở TCP/8090 hoặc TCP/45876. Tài khoản độc lập, email mặc
+định ACME_EMAIL, mật khẩu ngẫu nhiên:
 
 ```bash
 sudo cat .runtime/monitor/credentials.txt
 ```
 
-Lưu mật khẩu rồi xóa file credentials nếu muốn. Không xóa phần còn lại của
-`.runtime/monitor`: có public key, token ghép agent và trạng thái cài đặt. Chúng
-không nằm trong Git. Mật khẩu bootstrap được loại khỏi environment hub sau khi
-ghép xong. Có thể đổi mật khẩu trong Beszel; lần cập nhật sau không đặt lại nó.
-
-**Thêm vào VPS đã cài** mà không build/restart AWG:
+Installer tự ghép agent và đợi online. Cập nhật riêng monitoring:
 
 ```bash
-cd ~/awg-exit # hoặc thư mục repo thực tế
 git pull --ff-only
 sudo bash scripts/monitor.sh
-sudo cat .runtime/monitor/credentials.txt
 ```
 
-Không bắt buộc thêm biến mới vào `.env` cũ. Script tái tạo Caddy để nhận route
-`/monitor/`, gây gián đoạn web ngắn; kết nối AWG giữ nguyên. Dùng `--no-proxy` chỉ
-cho kiểm thử hoặc khi bạn tự quản lý reverse proxy. Nếu bootstrap lỗi, giữ nguyên
-`.runtime/monitor` và chạy lại script để tiếp tục. Nếu hub đã có database riêng
-không thuộc bộ cài, script từ chối khởi tạo đè.
+Agent đọc Docker socket; chỉ cấp tài khoản giám sát cho người quản trị tin cậy.
+Không xóa `.runtime/monitor` (key/token/trạng thái). Giữ nguyên dữ liệu Beszel
+khi chuyển VPN. Không dùng `docker compose down -v`.
 
-Dữ liệu Beszel lưu trong volume `awg-exit_beszel_data`, khóa/trạng thái agent
-trong `awg-exit_beszel_agent_data`. `backup.sh` hiện chỉ backup AWG; muốn backup
-monitoring cần sao lưu hai volume Beszel và `.runtime/monitor` riêng khi hub/agent
-đã dừng. Không dùng `docker compose down -v` vì sẽ xóa cả dữ liệu AWG và Beszel.
-
-Theo dõi tình trạng:
-
-```bash
-sudo docker compose ps beszel beszel-agent
-sudo docker compose logs --tail 100 beszel beszel-agent
-```
-
-Tham khảo: https://beszel.dev/guide/reverse-proxy và
-https://beszel.dev/guide/getting-started .
-
-### AWG
+## Kiểm tra, backup, cập nhật
 
 ```bash
 sudo bash scripts/status.sh
-sudo docker compose logs --tail 100 awg caddy
+sudo bash scripts/verify.sh
+sudo docker compose logs --tail 100 wg caddy
 sudo bash scripts/backup.sh
-sudo docker compose stop            # dừng, giữ nguyên dữ liệu
-sudo docker compose start
 ```
 
-Backup tạm dừng AWG để sao chép database nhất quán; client sẽ gián đoạn ngắn.
-Backup chứa database, khóa server/peer; không đưa lên repo public. Chứng chỉ
-Caddy nằm trong volume riêng và có thể xin lại, không nằm trong backup AWG.
+Backup WG tạm dừng VPN, giữ database JSON và khóa riêng. Sao lưu thêm
+`.runtime/wg.env`, `.runtime/wg-state.json` và `.env` riêng, bảo mật chúng.
+Beszel dùng `awg-exit_beszel_data`, `awg-exit_beszel_agent_data` và runtime riêng;
+backup WG không bao gồm Beszel. Chứng chỉ Caddy giữ trong volume hiện có.
 
-Nếu lần cài đầu lỗi sau khi tạo database, giữ `.runtime/init.env` và chạy lại
-`sudo bash install.sh` để tiếp tục. Không xóa volume để xử lý lỗi thông thường.
-Script từ chối dùng database có sẵn không thuộc lần khởi tạo đang dở.
+Cập nhật WG v14 image (giữ cấu hình port/subnet):
 
-Sau lần cài thành công, chạy lại installer không áp lại INIT_* hay đổi subnet.
-Để cập nhật website: `git pull --ff-only`, kiểm tra site, rồi
-`sudo docker compose restart caddy`. Đổi file site tại chỗ không cần rebuild AWG.
+```bash
+sudo bash scripts/backup.sh
+sudo bash scripts/prepare.sh
+sudo bash scripts/start-wg.sh
+```
 
-Không tự cập nhật wg-easy bằng tag `latest`: backup trước, cập nhật đồng thời
-WG_VERSION/WG_COMMIT, kiểm tra lại patch với source mới, chuẩn bị build directory
-mới và test trên VPS thử nghiệm. Không thay CIDR/cổng sau khi đã tạo peer.
-
-## Giới hạn kiểm chứng hiện tại
-
-Đã áp patch lên source tag 15.5.0, kiểm tra cú pháp Bash/JavaScript, Docker Compose
-và tài nguyên website cục bộ. Chưa chạy build Docker, DKMS, TLS, trình duyệt panel
-hoặc tunnel trên VPS Linux thật từ môi trường Windows này. Installer kiểm tra
-đăng nhập/API/cookie/asset panel bằng mật khẩu ban đầu, cùng CIDR/cổng, trước khi
-bỏ INIT_* và mở web. Workflow GitHub Actions sẽ build image trên Linux khi push;
-vẫn cần nghiệm thu tunnel bằng client thật trước khi dùng production.
-
-## Nguồn upstream
-
-- https://github.com/wg-easy/wg-easy/releases/tag/v15.5.0
-- https://wg-easy.github.io/wg-easy/latest/advanced/config/unattended-setup/
-- https://wg-easy.github.io/wg-easy/latest/advanced/config/amnezia/
-- https://github.com/amnezia-vpn/amneziawg-linux-kernel-module
-- https://github.com/caddyserver/caddy/releases/tag/v2.11.9
-
-wg-easy giữ giấy phép AGPL-3.0 upstream. Source upstream và patch tương ứng nằm
-trong `.build/wg-easy` và `scripts/patch-upstream.mjs`; giữ thông tin giấy phép và
-cung cấp source tương ứng nếu phân phối image đã chỉnh sửa. Tài nguyên website
-giữ quyền sử dụng của bản gốc.
+Lưu ý tag `:14` có thể thay đổi; muốn tái lập chính xác hãy đặt WG_IMAGE bằng
+digest đã thử nghiệm. GitHub Actions kiểm tra module/kernel, login/API, tạo
+peer và config, subpath Caddy, cùng hub/agent Beszel trên Linux. Tunnel Internet
+thực tế vẫn cần nghiệm thu bằng client ở mạng ngoài.
