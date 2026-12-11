@@ -66,6 +66,7 @@ jobs:
           docker compose --env-file .env.example config --quiet
           node scripts/test-defaults.mjs
           python3 scripts/test-menu.py
+          python3 scripts/test-update.py
       - name: Start real WireGuard v14 with configured port and subnet
         run: |
           cp .env.example .env

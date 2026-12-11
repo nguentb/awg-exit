@@ -100,14 +100,18 @@ PY
   echo 'Da luu .env (quyen 600).'
 }
 
+if [[ ${1:-} == update ]]; then
+  [[ $# == 1 ]] || { echo 'Usage: wg-manager update'; exit 1; }
+  exec bash scripts/update.sh
+fi
 if [[ ${1:-} == --configure-only ]]; then
   [[ ${2:-} == wg || ${2:-} == beszel ]] || { echo 'Usage: menu.sh --configure-only wg|beszel'; exit 1; }
   configure "$2"
   exit
 fi
-[[ $# == 0 ]] || { echo 'Usage: wg-manager'; exit 1; }
+[[ $# == 0 ]] || { echo 'Usage: wg-manager [update]'; exit 1; }
 while true; do
-  printf '\n===== WIREGUARD MANAGER =====\n1) Cai dat wg-easy + website + SSL\n2) Cai dat Beszel hub + agent\n0) Thoat\n'
+  printf '\n===== WIREGUARD MANAGER =====\n1) Cai dat wg-easy + website + SSL\n2) Cai dat Beszel hub + agent\n3) Cap nhat script\n0) Thoat\n'
   IFS= read -r -p 'Lua chon [0]: ' choice || exit 0
   case "${choice:-0}" in
     1)
@@ -120,7 +124,10 @@ while true; do
         if bash scripts/install-monitor.sh; then echo 'Da cai Beszel.'; else echo 'Cai Beszel that bai. Xem loi o tren.'; fi
       else echo 'Da huy cau hinh.'; fi
       ;;
+    3)
+      if bash scripts/update.sh; then exec bash "$0"; fi
+      ;;
     0) exit 0 ;;
-    *) echo 'Chon 1, 2 hoac 0.' ;;
+    *) echo 'Chon 1, 2, 3 hoac 0.' ;;
   esac
 done

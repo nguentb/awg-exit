@@ -28,6 +28,7 @@ Menu:
 ```text
 1) Cai dat wg-easy + website + SSL
 2) Cai dat Beszel hub + agent
+3) Cap nhat script
 0) Thoat
 ```
 
@@ -46,19 +47,22 @@ chưa hoạt động; tương tự `/wg/` khi chưa cài WireGuard. Website/SSL 
 image giữ mặc định của bộ cài, không hỏi trong menu. Nếu Beszel đã được tạo,
 chạy lại không đặt lại email/mật khẩu tài khoản hiện có.
 
-Nếu đã clone/chạy bộ cài ở vị trí khác, giữ nguyên thư mục để giữ runtime và
-dữ liệu, rồi cài launcher ngay tại đó:
+Từ nay cài trên VPS mới tại **`/opt/wg-manager`**, lệnh chương trình là
+**`sudo wg-manager`**. `setup.sh` cài launcher vào `/usr/local/bin/wg-manager`;
+nếu chạy setup từ một thư mục tải về khác, nó sẽ clone repo vào vị trí chuẩn.
+Không di chuyển/xóa `/opt/wg-manager` sau khi cài.
+
+Cập nhật script từ bất kỳ thư mục nào:
 
 ```bash
-cd ~/awg-exit
-git pull --ff-only
-sudo bash setup.sh
-sudo wg-manager
+sudo wg-manager update
 ```
 
-`setup.sh` chỉ cài lệnh `/usr/local/bin/wg-manager` trỏ về checkout hiện tại.
-Không xóa/di chuyển checkout sau đó. Cũng có thể chạy trực tiếp `sudo bash menu.sh`.
-Chọn 0 thoát chương trình; dịch vụ đã cài tiếp tục chạy.
+Hoặc chọn **3** trong menu. Update chỉ lấy code mới bằng Git fast-forward, không
+ghi lại `.env`, không tải lại image hay restart VPN/web/Beszel. Nếu code có sửa
+tay hoặc một lần cài khác đang chạy, chương trình dừng để giữ nguyên dữ liệu.
+Sau update, mở lại `sudo wg-manager`; chọn 1/2 khi cần áp dụng thay đổi dịch vụ.
+Chọn 0 chỉ thoát menu, dịch vụ tiếp tục chạy.
 
 ### Cài trực tiếp, không qua menu
 
@@ -68,10 +72,10 @@ TCP/80, TCP/443, UDP/8443 (hoặc WG_PORT bạn chọn), giữ cổng SSH hiện
 ```bash
 sudo apt-get update
 sudo apt-get install -y git
-git clone https://github.com/nguentb/awg-exit.git
-cd awg-exit
-cp .env.example .env
-nano .env
+sudo git clone https://github.com/nguentb/awg-exit.git /opt/wg-manager
+cd /opt/wg-manager
+sudo cp .env.example .env
+sudo nano .env
 sudo bash install.sh
 sudo bash scripts/verify.sh
 ```
@@ -122,8 +126,8 @@ hoặc backup. File `.env` là shell config đáng tin cậy do quản trị vi�
 ## Cập nhật bộ cài WireGuard hiện có
 
 ```bash
-cd ~/awg-exit
-git pull --ff-only
+cd /opt/wg-manager
+sudo wg-manager update
 sudo bash scripts/prepare.sh
 sudo bash scripts/start-wg.sh
 sudo bash scripts/monitor.sh
@@ -161,7 +165,7 @@ sudo cat .runtime/monitor/credentials.txt
 Lựa chọn 2 tự ghép agent và đợi online. Cập nhật riêng monitoring khi Docker đã có:
 
 ```bash
-git pull --ff-only
+sudo wg-manager update
 sudo bash scripts/monitor.sh
 ```
 
