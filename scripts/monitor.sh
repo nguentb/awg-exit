@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install/update monitoring without rebuilding or restarting AWG.
+# Install/update monitoring without restarting WireGuard.
 set -Eeuo pipefail
 umask 077
 cd "$(dirname "$0")/.."

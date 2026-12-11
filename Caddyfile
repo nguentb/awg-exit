@@ -30,12 +30,6 @@
         header Cache-Control "no-store"
         header X-Robots-Tag "noindex, nofollow"
     }
-    handle /awg {
-        redir * /wg/ 308
-    }
-    handle /awg/* {
-        redir * /wg/ 308
-    }
     handle {
         root * /srv
         file_server

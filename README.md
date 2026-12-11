@@ -1,14 +1,12 @@
 # WireGuard exit + website + Beszel
 
-Bộ cài Ubuntu 24.04: **WireGuard thường**, **wg-easy v14 nguyên bản**, không
-cài/build AmneziaWG. Tên repository/project Docker `awg-exit` được giữ để cập
-nhật tại chỗ và giữ nguyên dữ liệu website, SSL, Beszel.
+Bộ cài Ubuntu 24.04 chỉ dùng **WireGuard thường + wg-easy v14**, web và Beszel.
+Tên repo và namespace Docker được giữ để không đổi URL GitHub hoặc volume hiện có.
 
 | Dịch vụ | Địa chỉ / cổng |
 |---|---|
 | Website HTML | `https://DOMAIN/`, TCP/443 |
 | Panel wg-easy v14 | `https://DOMAIN/wg/` |
-| Đường dẫn cũ `/awg/` | Redirect về `/wg/` |
 | WireGuard | UDP/8443 mặc định, đổi trong `.env` |
 | Beszel hub + local agent | `https://DOMAIN/monitor/` |
 | Caddy ACME | TCP/80; SSL cấp/gia hạn tự động |
@@ -39,7 +37,6 @@ ACME_EMAIL=admin@tenmien.com
 WG_PORT=8443
 WG_SUBNET=10.6.6.0/24
 WG_DNS=1.1.1.1,1.0.0.1
-WG_IMAGE=ghcr.io/wg-easy/wg-easy:14
 CADDY_IMAGE=caddy:2.11.9-alpine
 BESZEL_VERSION=0.21.2
 ```
@@ -52,38 +49,26 @@ script từ chối thay port/subnet không khớp trạng thái đã lưu, trán
 
 Panel dùng **mật khẩu**, không có username/2FA như v15. Mật khẩu ngẫu nhiên được
 tạo tại VPS, bcrypt hash lưu trong `.runtime/wg.env`. Không có bước build Node,
-không cần DKMS/PPA Amnezia. Docker Compose **2.24+** được yêu cầu. Bộ cài không
+không cần DKMS/PPA bổ sung. Docker Compose **2.24+** được yêu cầu. Bộ cài không
 tự nâng phiên bản Docker đã tồn tại.
 
 Sau khi lưu mật khẩu vào password manager, có thể xóa `.runtime/wg-credentials.txt`.
 **Giữ `.runtime/wg.env` và `.runtime/wg-state.json`**. Không commit `.env`, runtime
 hoặc backup. File `.env` là shell config đáng tin cậy do quản trị viên chỉnh.
 
-## Chuyển VPS cũ từ AWG sang WireGuard thường
-
-Mở UDP/8443 ở cloud firewall trước. Với UFW đang bật: `sudo ufw allow 8443/udp`.
+## Cập nhật bộ cài WireGuard hiện có
 
 ```bash
-cd ~/awg-exit # thay bằng thư mục clone thực tế
+cd ~/awg-exit
 git pull --ff-only
-nano .env
-# Thêm WG_PORT=8443 và WG_SUBNET=10.6.6.0/24; bỏ WG_VERSION/WG_COMMIT cũ nếu muốn.
-sudo bash install.sh
-sudo cat .runtime/wg-credentials.txt
+sudo bash scripts/prepare.sh
+sudo bash scripts/start-wg.sh
+sudo bash scripts/monitor.sh
 sudo bash scripts/verify.sh
 ```
 
-Installer chạy WG mới ở container/IP/volume riêng, kiểm tra port, subnet, đăng
-nhập và API trước. Sau đó dừng AWG cũ, backup `/etc/wireguard` vào
-`backups/legacy-awg-*`, xóa container AWG và bỏ file autoload riêng của bộ cài cũ.
-Không xóa volume AWG cũ, không purge package/PPA dùng chung với dịch vụ khác.
-Nếu backup lỗi, AWG cũ được bật lại. Caddy restart ngắn để đổi upstream panel.
-Đóng UDP/443 ở cloud firewall sau khi đã chuyển xong; web TCP/443 vẫn giữ.
-
-**Peer AWG v15 không được chuyển tự động sang v14.** Tạo peer mới tại `/wg/`,
-tải config/QR và import bằng client WireGuard thường. Kiểm tra handshake, IP
-đầu ra và DNS. Bản này phục vụ IPv4 exit; config giữ `::/0` để tránh đi thẳng,
-nhưng cần kiểm tra chặn IPv6/kill switch trên từng client.
+Giữ nguyên `.env`, runtime và volume WireGuard/Beszel. Bộ cài không xử lý hoặc
+chuyển đổi giao thức cũ. Chỉ có panel `/wg/` và monitor `/monitor/`.
 
 ## Website và SSL
 
@@ -138,7 +123,20 @@ sudo bash scripts/prepare.sh
 sudo bash scripts/start-wg.sh
 ```
 
-Lưu ý tag `:14` có thể thay đổi; muốn tái lập chính xác hãy đặt WG_IMAGE bằng
-digest đã thử nghiệm. GitHub Actions kiểm tra module/kernel, login/API, tạo
-peer và config, subpath Caddy, cùng hub/agent Beszel trên Linux. Tunnel Internet
-thực tế vẫn cần nghiệm thu bằng client ở mạng ngoài.
+## wg-easy có sẵn trong repo của bạn
+
+- Source nguyên bản v14 và giấy phép: `vendor/`.
+- Image Docker dựng sẵn amd64/arm64, checksum SHA256: GitHub Release
+  https://github.com/nguentb/awg-exit/releases/tag/wg-easy-v14-bundle1 .
+- `prepare.sh` tự tải archive từ Release của repo này, kiểm tra checksum rồi
+  `docker load`. Không pull wg-easy từ GHCR upstream, không build trên VPS.
+- Nếu đúng image đã có cục bộ, script không tải lại. Archive tải về được cache
+  tại `.build/bundles/`. Compose đặt `pull_policy: never` cho dịch vụ wg.
+- `WG_IMAGE` cũ trong `.env` không còn được dùng. Tên image và phiên bản bundle
+  được cố định trong `scripts/bundle.env` và compose để tránh pull nhầm upstream.
+- Caddy, Beszel, helper Node và package Ubuntu vẫn tải từ các nguồn của chúng.
+
+Image được build một lần trên GitHub Actions từ source lưu trong repo (không
+sửa ứng dụng/Dockerfile upstream), sau đó mới phát hành khi kiểm thử amd64 đạt.
+Source và giấy phép upstream đi kèm mỗi release. Các job Linux kiểm tra cả
+8443/10.6.6.0/24 và 9443/10.20.30.0/24, login, peer, QR và reverse proxy.

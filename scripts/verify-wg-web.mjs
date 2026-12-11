@@ -14,7 +14,4 @@ assert.deepEqual(await res.json(), { requiresPassword: true, authenticated: fals
 res = await fetch(`${base}/wg/api/wireguard/client`);
 assert.ok([401, 500].includes(res.status), 'Unauthenticated peer access must be denied');
 assert.ok(!Array.isArray(await res.json()));
-res = await fetch(`${base}/awg/`, { redirect: 'manual' });
-assert.equal(res.status, 308);
-assert.equal(res.headers.get('location'), '/wg/');
-console.log('wg-easy v14: /wg/ assets/API/auth and /awg/ redirect verified.');
+console.log('wg-easy v14: /wg/ assets/API/auth verified.');

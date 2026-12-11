@@ -42,24 +42,5 @@ systemctl enable --now docker
 modprobe wireguard || die 'WireGuard kernel module unavailable.'
 bash scripts/prepare.sh
 bash scripts/start-wg.sh
-# New WireGuard is verified before retiring the legacy AWG service. Its data
-# format and peers are deliberately not imported into v14.
-legacy=$(docker ps -aq --filter label=com.docker.compose.project=awg-exit --filter label=com.docker.compose.service=awg)
-for cid in $legacy; do
-  backup_dir="backups/legacy-awg-$(date -u +%Y%m%dT%H%M%SZ)-${cid:0:12}"
-  mkdir -p "$backup_dir"
-  docker stop "$cid" >/dev/null
-  if ! docker cp "$cid:/etc/wireguard" "$backup_dir/"; then
-    docker start "$cid" >/dev/null
-    die 'Legacy backup failed; old AWG restarted.'
-  fi
-  docker rm "$cid" >/dev/null
-  echo "Legacy AWG removed; data backup: $backup_dir"
-done
-# Remove only the autoload file created by the previous installer. Do not purge
-# shared packages, PPA entries, or volumes used by other applications.
-if [[ -f /etc/modules-load.d/awg-exit.conf ]] && grep -qx amneziawg /etc/modules-load.d/awg-exit.conf; then
-  rm /etc/modules-load.d/awg-exit.conf
-fi
 bash scripts/monitor.sh
 printf '\nWireGuard panel: https://%s/wg/\nPassword: sudo cat .runtime/wg-credentials.txt\nOpen UDP/%s in your cloud firewall.\n' "$DOMAIN" "$WG_PORT"

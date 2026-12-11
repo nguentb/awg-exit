@@ -50,7 +50,8 @@ services:
     networks:
       - backend
   wg:
-    image: ${WG_IMAGE:-ghcr.io/wg-easy/wg-easy:14}
+    image: local/wg-easy:14-bundle1
+    pull_policy: never
     restart: unless-stopped
     env_file:
       - path: .runtime/wg.env

@@ -3,4 +3,5 @@
 .build/
 backups/
 *.tar.gz
+!vendor/wg-easy-v14-source.tar.gz
 node_modules/

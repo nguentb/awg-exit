@@ -71,7 +71,7 @@ jobs:
           docker compose exec -T -e WG_PASSWORD wg node --input-type=module < scripts/test-wg-peer.mjs
           unset WG_PASSWORD
           if WG_PORT=9999 node scripts/init-wg.mjs; then echo 'Port mutation was incorrectly accepted'; exit 1; fi
-      - name: Verify panel proxy, authentication and legacy URL redirect
+      - name: Verify panel proxy and authentication
         run: |
           docker compose run --rm --no-deps -d --name wg-proxy-test -e DOMAIN=:80 -p 127.0.0.1:18080:80 caddy
           for attempt in $(seq 1 20); do
