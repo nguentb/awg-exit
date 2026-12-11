@@ -14,7 +14,7 @@ Tên repo và namespace Docker được giữ để không đổi URL GitHub ho�
 ## Cài mới
 
 DNS A của DOMAIN trỏ thẳng về public IPv4 VPS. Cloudflare chọn DNS only. Mở
-TCP/80, TCP/443, UDP/8443 (hoặc WG_CONFIG_PORT bạn chọn), giữ cổng SSH hiện có.
+TCP/80, TCP/443, UDP/8443 (hoặc WG_PORT bạn chọn), giữ cổng SSH hiện có.
 
 ```bash
 sudo apt-get update
@@ -36,8 +36,7 @@ ACME_EMAIL=admin@tenmien.com
 LANG=en
 PASSWORD_HASH='$2a$12$s29helMHxnEwK0Y9FU.Q2eMOFa3bt6ATZJz5gOhfhMHY99LCGBWfq'
 PORT=51821
-WG_PORT=51820
-WG_CONFIG_PORT=8443
+WG_PORT=8443
 WG_DEFAULT_ADDRESS=10.0.8.x
 WG_DEFAULT_DNS=9.9.9.9
 CADDY_IMAGE=caddy:2.11.9-alpine
@@ -45,13 +44,15 @@ BESZEL_VERSION=0.21.2
 ```
 
 Các biến được truyền trực tiếp vào container giống `docker run`, gồm LANG,
-PASSWORD_HASH, PORT, WG_HOST, WG_PORT, WG_CONFIG_PORT, WG_DEFAULT_ADDRESS và DNS.
+PASSWORD_HASH, PORT, WG_HOST, WG_DEFAULT_ADDRESS và DNS.
 Hash mặc định chính là hash bạn cung cấp, không được tự sinh hay thay thế.
 **Giữ dấu nháy đơn quanh hash** để ký tự `$` không bị shell/Compose nội suy.
 Đăng nhập bằng mật khẩu gốc tương ứng với hash, không dán hash vào ô mật khẩu.
 
-`WG_PORT=51820` là cổng bên trong container. `WG_CONFIG_PORT=8443` là cổng VPS
-được publish và ghi vào endpoint client: mặc định `8443:51820/udp`.
+**`WG_PORT` trong `.env` là cổng public và cổng ghi trong file client.** Chỉ sửa
+biến này, ví dụ `WG_PORT=8443` thì client có `Endpoint = 83.141.95.87:8443`.
+Bộ cài tự dùng cổng nội bộ 51820 và mapping `8443:51820/udp`; bên trong container
+nó đặt WG_CONFIG_PORT bằng cổng public. Không cần đặt WG_CONFIG_PORT trong `.env`.
 `PORT=51821` là cổng panel nội bộ; Caddy theo giá trị này tại `/wg/`, không publish
 trực tiếp 51821 ra Internet. NET_ADMIN, SYS_MODULE và hai sysctl giống lệnh mẫu.
 Dữ liệu vẫn dùng volume hiện có; không tự động nhập thư mục `~/.wg-easy` bên ngoài.
@@ -82,7 +83,8 @@ sudo bash scripts/verify.sh
 Nếu dùng bản cấu hình cũ, bổ sung các biến ở ví dụ trên vào `.env`. Giữ
 WG_DEFAULT_ADDRESS khớp subnet đang dùng (ví dụ `10.6.6.x`), không đổi subnet
 có peer chỉ để khớp mặc định mới. WG_SUBNET, WG_DNS, VPN_HOST và `.runtime/wg.env`
-cũ không còn được đọc. Sao lưu chúng nếu cần rồi dùng biến mới trong `.env`.
+cũ không còn được đọc. WG_CONFIG_PORT cũ trong `.env` cũng bị bỏ qua: đặt đúng
+WG_PORT bằng cổng public bạn muốn. Sao lưu cấu hình cũ nếu cần.
 Giữ runtime và volume WireGuard/Beszel. Bộ cài không xử lý hoặc
 chuyển đổi giao thức cũ. Chỉ có panel `/wg/` và monitor `/monitor/`.
 
@@ -155,5 +157,5 @@ sudo bash scripts/start-wg.sh
 Image được build một lần trên GitHub Actions từ source lưu trong repo (không
 sửa ứng dụng/Dockerfile upstream), sau đó mới phát hành khi kiểm thử amd64 đạt.
 Source và giấy phép upstream đi kèm mỗi release. Các job Linux kiểm tra cả
-8443→51820/10.0.8.0/24 và 9443→51822/10.20.30.0/24, login, peer, DNS,
+8443→51820/10.0.8.0/24 và 9443→51820/10.20.30.0/24, login, peer, DNS,
 QR, cổng panel tùy chỉnh và reverse proxy.

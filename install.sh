@@ -9,7 +9,7 @@ source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || die 'Ubuntu 24.04 required.'
 set -a; source .env; set +a
 : "${DOMAIN:?}" "${WG_HOST:?}" "${ACME_EMAIL:?}" "${PASSWORD_HASH:?}"
-export WG_PORT=${WG_PORT:-51820} WG_CONFIG_PORT=${WG_CONFIG_PORT:-8443} WG_DEFAULT_ADDRESS=${WG_DEFAULT_ADDRESS:-10.0.8.x}
+export WG_PORT=${WG_PORT:-8443} WG_DEFAULT_ADDRESS=${WG_DEFAULT_ADDRESS:-10.0.8.x}
 [[ $DOMAIN =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $DOMAIN != *example.com ]] || die 'Set a real DOMAIN.'
 [[ $WG_HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || die 'Invalid WG_HOST.'
 [[ $ACME_EMAIL =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+$ ]] || die 'Invalid ACME_EMAIL.'
@@ -24,7 +24,7 @@ apt-get install -y ca-certificates curl git nodejs python3 wireguard-tools
 node scripts/check-site.mjs
 node scripts/init-wg.mjs
 if [[ ! -f .runtime/wg-state.json ]]; then
-  [[ -z $(ss -H -lun "sport = :$WG_CONFIG_PORT") ]] || die "UDP/$WG_CONFIG_PORT is occupied."
+  [[ -z $(ss -H -lun "sport = :$WG_PORT") ]] || die "UDP/$WG_PORT is occupied."
   python3 - <<'PY'
 import ipaddress, json, os, subprocess
 target = ipaddress.ip_network(os.environ['WG_DEFAULT_ADDRESS'].replace('.x','.0/24'))
@@ -41,4 +41,4 @@ modprobe wireguard || die 'WireGuard kernel module unavailable.'
 bash scripts/prepare.sh
 bash scripts/start-wg.sh
 bash scripts/monitor.sh
-printf '\nWireGuard panel: https://%s/wg/\nUse the password matching PASSWORD_HASH in .env.\nOpen UDP/%s in your cloud firewall.\n' "$DOMAIN" "$WG_CONFIG_PORT"
+printf '\nWireGuard panel: https://%s/wg/\nUse the password matching PASSWORD_HASH in .env.\nOpen UDP/%s in your cloud firewall.\n' "$DOMAIN" "$WG_PORT"

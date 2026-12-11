@@ -1,11 +1,10 @@
 import fs from 'node:fs';
-const port = Number(process.env.WG_PORT ?? 51820);
-const configPort = Number(process.env.WG_CONFIG_PORT ?? 8443);
+const port = 51820;
+const configPort = Number(process.env.WG_PORT ?? 8443);
 const uiPort = Number(process.env.PORT ?? 51821);
 const address = process.env.WG_DEFAULT_ADDRESS ?? '10.0.8.x';
 const subnet = address.replace(/\.x$/, '.0/24');
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('WG_PORT must be 1..65535');
-for (const [name, value] of [['WG_CONFIG_PORT', configPort], ['PORT', uiPort]]) {
+for (const [name, value] of [['WG_PORT', configPort], ['PORT', uiPort]]) {
   if (!Number.isInteger(value) || value < 1 || value > 65535) throw new Error(`${name} must be 1..65535`);
 }
 if (!/^\$2[aby]\$(0[4-9]|[12]\d|3[01])\$[./A-Za-z0-9]{53}$/.test(process.env.PASSWORD_HASH ?? '')) throw new Error('Set a valid PASSWORD_HASH in .env, enclosed in single quotes.');
