@@ -44,10 +44,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - port: 8443
-            subnet: 10.6.6.0/24
-          - port: 9443
-            subnet: 10.20.30.0/24
+          - port: 51820
+            config_port: 8443
+            address: 10.0.8.x
+            ui_port: 51821
+          - port: 51822
+            config_port: 9443
+            address: 10.20.30.x
+            ui_port: 51823
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -60,17 +64,20 @@ jobs:
           for script in scripts/*.mjs; do node --check "$script"; done
           node scripts/check-site.mjs
           docker compose --env-file .env.example config --quiet
+          node scripts/test-defaults.mjs
       - name: Start real WireGuard v14 with configured port and subnet
         run: |
           cp .env.example .env
-          sed -i 's/^WG_PORT=.*/WG_PORT=${{ matrix.port }}/;s|^WG_SUBNET=.*|WG_SUBNET=${{ matrix.subnet }}|' .env
+          sed -i 's/^WG_PORT=.*/WG_PORT=${{ matrix.port }}/;s/^WG_CONFIG_PORT=.*/WG_CONFIG_PORT=${{ matrix.config_port }}/;s/^WG_DEFAULT_ADDRESS=.*/WG_DEFAULT_ADDRESS=${{ matrix.address }}/;s/^PORT=.*/PORT=${{ matrix.ui_port }}/' .env
           sudo modprobe wireguard
           bash scripts/prepare.sh
+          bash scripts/ci-password.sh
+          export WG_PASSWORD=ci-test-password-only
           bash scripts/start-wg.sh
-          export WG_PASSWORD="$(sed -n 's/^Password: //p' .runtime/wg-credentials.txt)"
           docker compose exec -T -e WG_PASSWORD wg node --input-type=module < scripts/test-wg-peer.mjs
           unset WG_PASSWORD
-          if WG_PORT=9999 node scripts/init-wg.mjs; then echo 'Port mutation was incorrectly accepted'; exit 1; fi
+          if WG_DEFAULT_ADDRESS=10.99.99.x node scripts/init-wg.mjs; then echo 'Subnet mutation was incorrectly accepted'; exit 1; fi
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose ps -q wg)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s)["${{ matrix.port }}/udp"];if(!b?.some(x=>x.HostPort==="${{ matrix.config_port }}"))process.exit(1)})'
       - name: Verify panel proxy and authentication
         run: |
           docker compose run --rm --no-deps -d --name wg-proxy-test -e DOMAIN=:80 -p 127.0.0.1:18080:80 caddy

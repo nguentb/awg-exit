@@ -50,8 +50,9 @@ jobs:
           cp .env.example .env
           sudo modprobe wireguard
           bash scripts/prepare.sh
+          bash scripts/ci-password.sh
+          export WG_PASSWORD=ci-test-password-only
           bash scripts/start-wg.sh
-          export WG_PASSWORD="$(sed -n 's/^Password: //p' .runtime/wg-credentials.txt)"
           docker compose exec -T -e WG_PASSWORD wg node --input-type=module < scripts/test-wg-peer.mjs
           unset WG_PASSWORD
           docker compose run --rm --no-deps -d --name wg-proxy-test -e DOMAIN=:80 -p 127.0.0.1:18080:80 caddy

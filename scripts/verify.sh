@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 set -a; source .env; set +a
 bash scripts/status.sh
 node scripts/verify-wg-web.mjs
-[[ $(docker inspect --format '{{if index .HostConfig.PortBindings "51821/tcp"}}published{{else}}private{{end}}' "$(docker compose ps -q wg)") == private ]]
+docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose ps -q wg)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{if(JSON.parse(s)?.[(process.env.PORT||"51821")+"/tcp"])process.exit(1)})'
 if [[ -f .runtime/monitor/initialized.json ]]; then
   node scripts/verify-monitor.mjs
 fi

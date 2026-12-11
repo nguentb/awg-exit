@@ -26,7 +26,7 @@
         redir * /wg/ 308
     }
     handle_path /wg/* {
-        reverse_proxy wg:51821
+        reverse_proxy wg:{$WG_UI_PORT:51821}
         header Cache-Control "no-store"
         header X-Robots-Tag "noindex, nofollow"
     }

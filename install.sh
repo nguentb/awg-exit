@@ -8,12 +8,10 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || die 'Ubuntu 24.04 required.'
 set -a; source .env; set +a
-: "${DOMAIN:?}" "${VPN_HOST:?}" "${ACME_EMAIL:?}"
-export WG_PORT=${WG_PORT:-8443} WG_SUBNET=${WG_SUBNET:-10.6.6.0/24}
-grep -q '^WG_PORT=' .env || printf '\nWG_PORT=%s\n' "$WG_PORT" >> .env
-grep -q '^WG_SUBNET=' .env || printf 'WG_SUBNET=%s\n' "$WG_SUBNET" >> .env
+: "${DOMAIN:?}" "${WG_HOST:?}" "${ACME_EMAIL:?}" "${PASSWORD_HASH:?}"
+export WG_PORT=${WG_PORT:-51820} WG_CONFIG_PORT=${WG_CONFIG_PORT:-8443} WG_DEFAULT_ADDRESS=${WG_DEFAULT_ADDRESS:-10.0.8.x}
 [[ $DOMAIN =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $DOMAIN != *example.com ]] || die 'Set a real DOMAIN.'
-[[ $VPN_HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || die 'Invalid VPN_HOST.'
+[[ $WG_HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || die 'Invalid WG_HOST.'
 [[ $ACME_EMAIL =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+$ ]] || die 'Invalid ACME_EMAIL.'
 chmod 600 .env
 mkdir -p .runtime backups
@@ -26,10 +24,10 @@ apt-get install -y ca-certificates curl git nodejs python3 wireguard-tools
 node scripts/check-site.mjs
 node scripts/init-wg.mjs
 if [[ ! -f .runtime/wg-state.json ]]; then
-  [[ -z $(ss -H -lun "sport = :$WG_PORT") ]] || die "UDP/$WG_PORT is occupied."
+  [[ -z $(ss -H -lun "sport = :$WG_CONFIG_PORT") ]] || die "UDP/$WG_CONFIG_PORT is occupied."
   python3 - <<'PY'
 import ipaddress, json, os, subprocess
-target = ipaddress.ip_network(os.environ['WG_SUBNET'])
+target = ipaddress.ip_network(os.environ['WG_DEFAULT_ADDRESS'].replace('.x','.0/24'))
 for row in json.loads(subprocess.check_output(['ip','-j','-4','route','show','table','all'])):
     dst = row.get('dst','default')
     if dst != 'default' and ipaddress.ip_network(dst,strict=False).overlaps(target):
@@ -43,4 +41,4 @@ modprobe wireguard || die 'WireGuard kernel module unavailable.'
 bash scripts/prepare.sh
 bash scripts/start-wg.sh
 bash scripts/monitor.sh
-printf '\nWireGuard panel: https://%s/wg/\nPassword: sudo cat .runtime/wg-credentials.txt\nOpen UDP/%s in your cloud firewall.\n' "$DOMAIN" "$WG_PORT"
+printf '\nWireGuard panel: https://%s/wg/\nUse the password matching PASSWORD_HASH in .env.\nOpen UDP/%s in your cloud firewall.\n' "$DOMAIN" "$WG_CONFIG_PORT"

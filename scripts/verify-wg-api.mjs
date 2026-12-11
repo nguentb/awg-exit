@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const base = 'http://127.0.0.1:51821';
+const base = `http://127.0.0.1:${process.env.PORT ?? 51821}`;
 const session = await fetch(base + '/api/session');
 assert.deepEqual(await session.json(), { requiresPassword: true, authenticated: false });
 const denied = await fetch(base + '/api/wireguard/client');

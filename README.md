@@ -14,7 +14,7 @@ Tên repo và namespace Docker được giữ để không đổi URL GitHub ho�
 ## Cài mới
 
 DNS A của DOMAIN trỏ thẳng về public IPv4 VPS. Cloudflare chọn DNS only. Mở
-TCP/80, TCP/443, UDP/8443 (hoặc WG_PORT bạn chọn), giữ cổng SSH hiện có.
+TCP/80, TCP/443, UDP/8443 (hoặc WG_CONFIG_PORT bạn chọn), giữ cổng SSH hiện có.
 
 ```bash
 sudo apt-get update
@@ -24,7 +24,6 @@ cd awg-exit
 cp .env.example .env
 nano .env
 sudo bash install.sh
-sudo cat .runtime/wg-credentials.txt
 sudo bash scripts/verify.sh
 ```
 
@@ -32,28 +31,41 @@ Ví dụ `.env`:
 
 ```dotenv
 DOMAIN=vpn.tenmien.com
-VPN_HOST=vpn.tenmien.com
+WG_HOST=83.141.95.87
 ACME_EMAIL=admin@tenmien.com
-WG_PORT=8443
-WG_SUBNET=10.6.6.0/24
-WG_DNS=1.1.1.1,1.0.0.1
+LANG=en
+PASSWORD_HASH='$2a$12$s29helMHxnEwK0Y9FU.Q2eMOFa3bt6ATZJz5gOhfhMHY99LCGBWfq'
+PORT=51821
+WG_PORT=51820
+WG_CONFIG_PORT=8443
+WG_DEFAULT_ADDRESS=10.0.8.x
+WG_DEFAULT_DNS=9.9.9.9
 CADDY_IMAGE=caddy:2.11.9-alpine
 BESZEL_VERSION=0.21.2
 ```
 
-**Port/subnet phải chọn trước lần cài đầu**. v14 nguyên bản ghi cố định prefix
-`/24`, nên bộ cài nhận subnet IPv4 private `/24`, ví dụ `10.6.6.0/24` hoặc
-`10.20.30.0/24`; không nhận `/16`, `/23`... Server là địa chỉ `.1`, peer từ `.2`.
-Script kiểm tra trùng route host và mạng Docker `172.30.66.0/24`. Sau khởi tạo,
-script từ chối thay port/subnet không khớp trạng thái đã lưu, tránh làm hỏng peer.
+Các biến được truyền trực tiếp vào container giống `docker run`, gồm LANG,
+PASSWORD_HASH, PORT, WG_HOST, WG_PORT, WG_CONFIG_PORT, WG_DEFAULT_ADDRESS và DNS.
+Hash mặc định chính là hash bạn cung cấp, không được tự sinh hay thay thế.
+**Giữ dấu nháy đơn quanh hash** để ký tự `$` không bị shell/Compose nội suy.
+Đăng nhập bằng mật khẩu gốc tương ứng với hash, không dán hash vào ô mật khẩu.
 
-Panel dùng **mật khẩu**, không có username/2FA như v15. Mật khẩu ngẫu nhiên được
-tạo tại VPS, bcrypt hash lưu trong `.runtime/wg.env`. Không có bước build Node,
+`WG_PORT=51820` là cổng bên trong container. `WG_CONFIG_PORT=8443` là cổng VPS
+được publish và ghi vào endpoint client: mặc định `8443:51820/udp`.
+`PORT=51821` là cổng panel nội bộ; Caddy theo giá trị này tại `/wg/`, không publish
+trực tiếp 51821 ra Internet. NET_ADMIN, SYS_MODULE và hai sysctl giống lệnh mẫu.
+Dữ liệu vẫn dùng volume hiện có; không tự động nhập thư mục `~/.wg-easy` bên ngoài.
+
+`WG_DEFAULT_ADDRESS=10.0.8.x` tương ứng `10.0.8.0/24`, server `.1`, peer từ `.2`.
+v14 cố định `/24`; subnet cần chọn trước lần cài đầu. Thay subnet khi đã có peer
+bị chặn để tránh cấu hình JSON cũ không khớp. Port, DNS và hash có thể sửa trong
+`.env` rồi chạy lại `start-wg.sh`; xuất lại config client nếu đổi endpoint/DNS.
+
+Panel dùng **mật khẩu**, không có username/2FA như v15. Không có bước build Node,
 không cần DKMS/PPA bổ sung. Docker Compose **2.24+** được yêu cầu. Bộ cài không
 tự nâng phiên bản Docker đã tồn tại.
 
-Sau khi lưu mật khẩu vào password manager, có thể xóa `.runtime/wg-credentials.txt`.
-**Giữ `.runtime/wg.env` và `.runtime/wg-state.json`**. Không commit `.env`, runtime
+**Giữ `.env` và `.runtime/wg-state.json`**. Không commit `.env`, runtime
 hoặc backup. File `.env` là shell config đáng tin cậy do quản trị viên chỉnh.
 
 ## Cập nhật bộ cài WireGuard hiện có
@@ -67,7 +79,11 @@ sudo bash scripts/monitor.sh
 sudo bash scripts/verify.sh
 ```
 
-Giữ nguyên `.env`, runtime và volume WireGuard/Beszel. Bộ cài không xử lý hoặc
+Nếu dùng bản cấu hình cũ, bổ sung các biến ở ví dụ trên vào `.env`. Giữ
+WG_DEFAULT_ADDRESS khớp subnet đang dùng (ví dụ `10.6.6.x`), không đổi subnet
+có peer chỉ để khớp mặc định mới. WG_SUBNET, WG_DNS, VPN_HOST và `.runtime/wg.env`
+cũ không còn được đọc. Sao lưu chúng nếu cần rồi dùng biến mới trong `.env`.
+Giữ runtime và volume WireGuard/Beszel. Bộ cài không xử lý hoặc
 chuyển đổi giao thức cũ. Chỉ có panel `/wg/` và monitor `/monitor/`.
 
 ## Website và SSL
@@ -111,7 +127,7 @@ sudo bash scripts/backup.sh
 ```
 
 Backup WG tạm dừng VPN, giữ database JSON và khóa riêng. Sao lưu thêm
-`.runtime/wg.env`, `.runtime/wg-state.json` và `.env` riêng, bảo mật chúng.
+`.runtime/wg-state.json` và `.env` riêng, bảo mật chúng.
 Beszel dùng `awg-exit_beszel_data`, `awg-exit_beszel_agent_data` và runtime riêng;
 backup WG không bao gồm Beszel. Chứng chỉ Caddy giữ trong volume hiện có.
 
@@ -139,4 +155,5 @@ sudo bash scripts/start-wg.sh
 Image được build một lần trên GitHub Actions từ source lưu trong repo (không
 sửa ứng dụng/Dockerfile upstream), sau đó mới phát hành khi kiểm thử amd64 đạt.
 Source và giấy phép upstream đi kèm mỗi release. Các job Linux kiểm tra cả
-8443/10.6.6.0/24 và 9443/10.20.30.0/24, login, peer, QR và reverse proxy.
+8443→51820/10.0.8.0/24 và 9443→51822/10.20.30.0/24, login, peer, DNS,
+QR, cổng panel tùy chỉnh và reverse proxy.

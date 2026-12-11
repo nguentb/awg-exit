@@ -11,4 +11,4 @@ docker compose stop wg
 docker run --rm --entrypoint tar -v awg-exit_wg_data:/data:ro \
   "$WG_LOCAL_IMAGE" -czf - -C /data . > "backups/$file"
 [[ -s backups/$file ]]
-echo "Backup: backups/$file (private keys and peer data). Save .runtime/wg.env separately."
+echo "Backup: backups/$file (private keys and peer data). Save .env separately."
