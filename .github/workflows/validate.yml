@@ -58,11 +58,14 @@ jobs:
       - name: Check scripts, website and Compose
         run: |
           bash -n install.sh
+          bash -n setup.sh
+          bash -n menu.sh
           for script in scripts/*.sh; do bash -n "$script"; done
           for script in scripts/*.mjs; do node --check "$script"; done
           node scripts/check-site.mjs
           docker compose --env-file .env.example config --quiet
           node scripts/test-defaults.mjs
+          python3 scripts/test-menu.py
       - name: Start real WireGuard v14 with configured port and subnet
         run: |
           cp .env.example .env

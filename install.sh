@@ -40,5 +40,5 @@ systemctl enable --now docker
 modprobe wireguard || die 'WireGuard kernel module unavailable.'
 bash scripts/prepare.sh
 bash scripts/start-wg.sh
-bash scripts/monitor.sh
+bash scripts/start-web.sh
 printf '\nWireGuard panel: https://%s/wg/\nUse the password matching PASSWORD_HASH in .env.\nOpen UDP/%s in your cloud firewall.\n' "$DOMAIN" "$WG_PORT"

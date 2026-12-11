@@ -13,6 +13,55 @@ Tên repo và namespace Docker được giữ để không đổi URL GitHub ho�
 
 ## Cài mới
 
+### Cài chương trình menu
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git
+sudo git clone https://github.com/nguentb/awg-exit.git /opt/wg-manager
+sudo bash /opt/wg-manager/setup.sh
+sudo wg-manager
+```
+
+Menu:
+
+```text
+1) Cai dat wg-easy + website + SSL
+2) Cai dat Beszel hub + agent
+0) Thoat
+```
+
+Chương trình hỏi từng giá trị cấu hình, gợi ý giá trị hiện có/mặc định trong
+ngoặc; Enter để giữ. Giá trị sai định dạng được hỏi lại. Domain và email mẫu
+phải thay bằng thông tin thật; domain cần trỏ DNS về VPS để xin SSL.
+Hash bcrypt được nhập ẩn; Enter giữ hash có sẵn. Không tự sinh mật khẩu panel.
+
+Lựa chọn 1 hỏi domain, email SSL, WG_HOST, WG_PORT, WG_DEFAULT_ADDRESS,
+WG_DEFAULT_DNS, PORT, LANG, PASSWORD_HASH rồi chỉ cài WireGuard + web/Caddy.
+Lựa chọn 2 hỏi domain, email SSL và email Beszel; tự cài Docker nếu thiếu, chạy
+hub/agent và Caddy, không cần cài WireGuard trước. Nếu chưa cài Beszel, `/monitor/`
+chưa hoạt động; tương tự `/wg/` khi chưa cài WireGuard. Website/SSL dùng chung.
+
+`.env` được ghi quyền 600, bản trước lưu trong `.runtime/env-backups/`. Phiên bản
+image giữ mặc định của bộ cài, không hỏi trong menu. Nếu Beszel đã được tạo,
+chạy lại không đặt lại email/mật khẩu tài khoản hiện có.
+
+Nếu đã clone/chạy bộ cài ở vị trí khác, giữ nguyên thư mục để giữ runtime và
+dữ liệu, rồi cài launcher ngay tại đó:
+
+```bash
+cd ~/awg-exit
+git pull --ff-only
+sudo bash setup.sh
+sudo wg-manager
+```
+
+`setup.sh` chỉ cài lệnh `/usr/local/bin/wg-manager` trỏ về checkout hiện tại.
+Không xóa/di chuyển checkout sau đó. Cũng có thể chạy trực tiếp `sudo bash menu.sh`.
+Chọn 0 thoát chương trình; dịch vụ đã cài tiếp tục chạy.
+
+### Cài trực tiếp, không qua menu
+
 DNS A của DOMAIN trỏ thẳng về public IPv4 VPS. Cloudflare chọn DNS only. Mở
 TCP/80, TCP/443, UDP/8443 (hoặc WG_PORT bạn chọn), giữ cổng SSH hiện có.
 
@@ -109,7 +158,7 @@ host networking. Không mở TCP/8090 hoặc TCP/45876. Tài khoản độc lậ
 sudo cat .runtime/monitor/credentials.txt
 ```
 
-Installer tự ghép agent và đợi online. Cập nhật riêng monitoring:
+Lựa chọn 2 tự ghép agent và đợi online. Cập nhật riêng monitoring khi Docker đã có:
 
 ```bash
 git pull --ff-only
