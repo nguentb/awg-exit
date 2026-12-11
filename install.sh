@@ -9,7 +9,7 @@ source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || die 'Ubuntu 24.04 required.'
 set -a; source .env; set +a
 : "${DOMAIN:?}" "${WG_HOST:?}" "${ACME_EMAIL:?}" "${PASSWORD_HASH:?}"
-export WG_PORT=${WG_PORT:-8443} WG_DEFAULT_ADDRESS=${WG_DEFAULT_ADDRESS:-10.0.8.x}
+export WG_PORT=${WG_PORT:-8443} WG_DEFAULT_ADDRESS=${WG_DEFAULT_ADDRESS:-10.8.0.x}
 [[ $DOMAIN =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $DOMAIN != *example.com ]] || die 'Set a real DOMAIN.'
 [[ $WG_HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || die 'Invalid WG_HOST.'
 [[ $ACME_EMAIL =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+$ ]] || die 'Invalid ACME_EMAIL.'

@@ -116,7 +116,7 @@ LANG=en
 PASSWORD_HASH='$2a$12$s29helMHxnEwK0Y9FU.Q2eMOFa3bt6ATZJz5gOhfhMHY99LCGBWfq'
 PORT=51821
 WG_PORT=8443
-WG_DEFAULT_ADDRESS=10.0.8.x
+WG_DEFAULT_ADDRESS=10.8.0.x
 WG_DEFAULT_DNS=9.9.9.9
 CADDY_IMAGE=caddy:2.11.9-alpine
 BESZEL_VERSION=0.21.2
@@ -137,7 +137,7 @@ Không cần đặt WG_CONFIG_PORT riêng trong `.env`.
 trực tiếp 51821 ra Internet. NET_ADMIN, SYS_MODULE và hai sysctl giống lệnh mẫu.
 Dữ liệu vẫn dùng volume hiện có; không tự động nhập thư mục `~/.wg-easy` bên ngoài.
 
-`WG_DEFAULT_ADDRESS=10.0.8.x` tương ứng `10.0.8.0/24`, server `.1`, peer từ `.2`.
+`WG_DEFAULT_ADDRESS=10.8.0.x` tương ứng `10.8.0.0/24`, server `.1`, peer từ `.2`.
 v14 cố định `/24`; subnet cần chọn trước lần cài đầu. Thay subnet khi đã có peer
 bị chặn để tránh cấu hình JSON cũ không khớp. Port, DNS và hash có thể sửa trong
 `.env` rồi chạy lại `start-wg.sh`; xuất lại config client nếu đổi endpoint/DNS.
@@ -261,5 +261,5 @@ sudo bash scripts/start-wg.sh
 Image được build một lần trên GitHub Actions từ source lưu trong repo (không
 sửa ứng dụng/Dockerfile upstream), sau đó mới phát hành khi kiểm thử amd64 đạt.
 Source và giấy phép upstream đi kèm mỗi release. Các job Linux kiểm tra cả
-8443→8443/10.0.8.0/24 và 9443→9443/10.20.30.0/24, login, peer, DNS,
+8443→8443/10.8.0.0/24 và 9443→9443/10.20.30.0/24, login, peer, DNS,
 QR, cổng panel tùy chỉnh và reverse proxy.

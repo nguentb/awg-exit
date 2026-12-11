@@ -2,7 +2,7 @@ import fs from 'node:fs';
 const port = Number(process.env.WG_PORT ?? 8443);
 const configPort = Number(process.env.WG_PORT ?? 8443);
 const uiPort = Number(process.env.PORT ?? 51821);
-const address = process.env.WG_DEFAULT_ADDRESS ?? '10.0.8.x';
+const address = process.env.WG_DEFAULT_ADDRESS ?? '10.8.0.x';
 const subnet = address.replace(/\.x$/, '.0/24');
 for (const [name, value] of [['WG_PORT', configPort], ['PORT', uiPort]]) {
   if (!Number.isInteger(value) || value < 1 || value > 65535) throw new Error(`${name} must be 1..65535`);
@@ -11,7 +11,7 @@ if (!/^\$2[aby]\$(0[4-9]|[12]\d|3[01])\$[./A-Za-z0-9]{53}$/.test(process.env.PAS
 if (!/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(process.env.WG_HOST ?? '')) throw new Error('Set WG_HOST to a public IP or DNS name.');
 const match = subnet.match(/^(\d+)\.(\d+)\.(\d+)\.0\/24$/);
 if (!match || match.slice(1).some(n => Number(n) > 255) || !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(subnet)) {
-  throw new Error('WG_DEFAULT_ADDRESS must be a private IPv4 /24 template, e.g. 10.0.8.x');
+  throw new Error('WG_DEFAULT_ADDRESS must be a private IPv4 /24 template, e.g. 10.8.0.x');
 }
 if (subnet === '172.30.66.0/24') throw new Error('WG_DEFAULT_ADDRESS overlaps the Docker backend');
 const state = { port, configPort, subnet };

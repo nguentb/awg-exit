@@ -12,7 +12,7 @@ const env = service.environment;
 assert.equal(env.PASSWORD_HASH.replace(/\$\$/g, '$'), '$2a$12$s29helMHxnEwK0Y9FU.Q2eMOFa3bt6ATZJz5gOhfhMHY99LCGBWfq');
 assert.equal(env.WG_HOST, '83.141.95.87');
 assert.equal(env.WG_DEFAULT_DNS, '9.9.9.9');
-assert.equal(env.WG_DEFAULT_ADDRESS, '10.0.8.x');
+assert.equal(env.WG_DEFAULT_ADDRESS, '10.8.0.x');
 assert.equal(String(env.WG_PORT), '8443');
 assert.equal(String(env.WG_CONFIG_PORT), '8443');
 assert.equal(String(env.PORT), '51821');

@@ -48,7 +48,7 @@ jobs:
       matrix:
         include:
           - port: 8443
-            address: 10.0.8.x
+            address: 10.8.0.x
             ui_port: 51821
           - port: 9443
             address: 10.20.30.x

@@ -65,7 +65,7 @@ configure() {
   if [[ $component == wg ]]; then
     ask WG_HOST 'IP/domain VPN cho client' host || return 1
     ask WG_PORT 'Cong UDP VPN (cung cong trong config client)' port || return 1
-    ask WG_DEFAULT_ADDRESS 'Dia chi VPN (dang 10.0.8.x)' address || return 1
+    ask WG_DEFAULT_ADDRESS 'Dia chi VPN (dang 10.8.0.x)' address || return 1
     ask WG_DEFAULT_DNS 'DNS cho client (nhieu IP cach bang dau phay)' dns || return 1
     ask PORT 'Cong noi bo panel wg-easy' port || return 1
     ask LANG 'Ngon ngu panel' lang || return 1
