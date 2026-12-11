@@ -1,5 +1,22 @@
 # WireGuard exit + website + Beszel
 
+## Cài nhanh trên VPS mới
+
+Trên **Ubuntu 24.04**, chạy một dòng:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nguentb/awg-exit/main/setup.sh | sudo bash && sudo wg-manager
+```
+
+Chương trình tự cài vào **`/opt/wg-manager`** rồi mở menu. Chọn **1** để cài
+wg-easy + web/SSL, hoặc **2** để chọn chế độ cài Beszel. Nhấn Enter để giữ giá trị
+mặc định trong các câu hỏi cấu hình.
+
+Trước khi cài web/SSL, trỏ domain về VPS và mở TCP/80, TCP/443; với WireGuard,
+mở thêm UDP/8443 hoặc cổng WG_PORT bạn chọn. Giữ nguyên cổng SSH.
+
+Mở lại menu: `sudo wg-manager`. Cập nhật script: `sudo wg-manager update`.
+
 Bộ cài Ubuntu 24.04 chỉ dùng **WireGuard thường + wg-easy v14**, web và Beszel.
 Tên repo và namespace Docker được giữ để không đổi URL GitHub hoặc volume hiện có.
 
