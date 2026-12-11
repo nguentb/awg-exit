@@ -51,8 +51,9 @@ Hash mặc định chính là hash bạn cung cấp, không được tự sinh h
 
 **`WG_PORT` trong `.env` là cổng public và cổng ghi trong file client.** Chỉ sửa
 biến này, ví dụ `WG_PORT=8443` thì client có `Endpoint = 83.141.95.87:8443`.
-Bộ cài tự dùng cổng nội bộ 51820 và mapping `8443:51820/udp`; bên trong container
-nó đặt WG_CONFIG_PORT bằng cổng public. Không cần đặt WG_CONFIG_PORT trong `.env`.
+Bộ cài dùng cùng cổng ở VPS, container và file client: mặc định `8443:8443/udp`.
+Bên trong container, WG_PORT và WG_CONFIG_PORT đều lấy WG_PORT từ `.env`.
+Không cần đặt WG_CONFIG_PORT riêng trong `.env`.
 `PORT=51821` là cổng panel nội bộ; Caddy theo giá trị này tại `/wg/`, không publish
 trực tiếp 51821 ra Internet. NET_ADMIN, SYS_MODULE và hai sysctl giống lệnh mẫu.
 Dữ liệu vẫn dùng volume hiện có; không tự động nhập thư mục `~/.wg-easy` bên ngoài.
@@ -157,5 +158,5 @@ sudo bash scripts/start-wg.sh
 Image được build một lần trên GitHub Actions từ source lưu trong repo (không
 sửa ứng dụng/Dockerfile upstream), sau đó mới phát hành khi kiểm thử amd64 đạt.
 Source và giấy phép upstream đi kèm mỗi release. Các job Linux kiểm tra cả
-8443→51820/10.0.8.0/24 và 9443→51820/10.20.30.0/24, login, peer, DNS,
+8443→8443/10.0.8.0/24 và 9443→9443/10.20.30.0/24, login, peer, DNS,
 QR, cổng panel tùy chỉnh và reverse proxy.

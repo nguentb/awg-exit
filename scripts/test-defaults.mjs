@@ -13,10 +13,10 @@ assert.equal(env.PASSWORD_HASH.replace(/\$\$/g, '$'), '$2a$12$s29helMHxnEwK0Y9FU
 assert.equal(env.WG_HOST, '83.141.95.87');
 assert.equal(env.WG_DEFAULT_DNS, '9.9.9.9');
 assert.equal(env.WG_DEFAULT_ADDRESS, '10.0.8.x');
-assert.equal(String(env.WG_PORT), '51820');
+assert.equal(String(env.WG_PORT), '8443');
 assert.equal(String(env.WG_CONFIG_PORT), '8443');
 assert.equal(String(env.PORT), '51821');
 assert.equal(env.LANG, 'en');
-assert.ok(service.ports.some(p => p.target === 51820 && String(p.published) === '8443' && p.protocol === 'udp'));
+assert.ok(service.ports.some(p => p.target === 8443 && String(p.published) === '8443' && p.protocol === 'udp'));
 assert.ok(service.cap_add.includes('NET_ADMIN') && service.cap_add.includes('SYS_MODULE'));
 console.log('Requested docker-run defaults and literal bcrypt hash verified in Compose.');

@@ -75,7 +75,7 @@ jobs:
           docker compose exec -T -e WG_PASSWORD wg node --input-type=module < scripts/test-wg-peer.mjs
           unset WG_PASSWORD
           if WG_DEFAULT_ADDRESS=10.99.99.x node scripts/init-wg.mjs; then echo 'Subnet mutation was incorrectly accepted'; exit 1; fi
-          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose ps -q wg)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s)["51820/udp"];if(!b?.some(x=>x.HostPort==="${{ matrix.port }}"))process.exit(1)})'
+          docker inspect --format '{{json .HostConfig.PortBindings}}' "$(docker compose ps -q wg)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s)["${{ matrix.port }}/udp"];if(!b?.some(x=>x.HostPort==="${{ matrix.port }}"))process.exit(1)})'
       - name: Verify panel proxy and authentication
         run: |
           docker compose run --rm --no-deps -d --name wg-proxy-test -e DOMAIN=:80 -p 127.0.0.1:18080:80 caddy

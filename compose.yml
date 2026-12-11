@@ -60,7 +60,7 @@ services:
       PORT: ${PORT:-51821}
       WG_HOST: ${WG_HOST:?Set WG_HOST in .env}
       PASSWORD_HASH: ${PASSWORD_HASH:?Set PASSWORD_HASH in .env}
-      WG_PORT: "51820"
+      WG_PORT: ${WG_PORT:-8443}
       WG_CONFIG_PORT: ${WG_PORT:-8443}
       WG_DEFAULT_ADDRESS: ${WG_DEFAULT_ADDRESS:-10.0.8.x}
       WG_DEFAULT_DNS: ${WG_DEFAULT_DNS:-9.9.9.9}
@@ -71,7 +71,7 @@ services:
       - wg_data:/etc/wireguard
       - /lib/modules:/lib/modules:ro
     ports:
-      - "${WG_PORT:-8443}:51820/udp"
+      - "${WG_PORT:-8443}:${WG_PORT:-8443}/udp"
     cap_add:
       - NET_ADMIN
       - SYS_MODULE

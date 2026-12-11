@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-const port = 51820;
+const port = Number(process.env.WG_PORT ?? 8443);
 const configPort = Number(process.env.WG_PORT ?? 8443);
 const uiPort = Number(process.env.PORT ?? 51821);
 const address = process.env.WG_DEFAULT_ADDRESS ?? '10.0.8.x';
