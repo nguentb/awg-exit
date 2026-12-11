@@ -91,6 +91,9 @@ Website trong `site/` là bản đầy đủ từ `D:\fake site\html`. Giữ web
 tắt HTTP/3. Caddy tự xin/gia hạn chứng chỉ khi DNS, TCP/80 và TCP/443 thông.
 Không cần Certbot. `/wg/` dùng URL tương đối của v14 và Caddy strip prefix;
 **không patch mã nguồn wg-easy**. v14 là phiên bản cũ được chọn theo yêu cầu.
+Một số build v14 trả HTTP 500 thay vì 401 cho API peer chưa đăng nhập do lỗi
+middleware upstream. Kiểm thử kiểm tra yêu cầu bị từ chối và không lộ danh sách
+peer, đồng thời kiểm tra login/API sau xác thực. Bộ cài giữ image nguyên bản.
 
 ## Beszel
 
